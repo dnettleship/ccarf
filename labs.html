@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hands-on labs · CCAR-F</title>
+<meta name="description" content="Hands-on labs · CCAR-F">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/site.js"></script>
+</head>
+<body data-page="labs.html">
+<header class="site-header"><div class="bar">
+<a class="brand" href="index.html">CCAR<span>‑F</span> Study</a>
+<nav class="site-nav" aria-label="Main"><a href="index.html">Home</a><a href="study-plan.html">Study plan</a><a href="domains/d1-agentic-architecture.html">Notes</a><a href="practice/index.html">Practice</a><a href="practice/mock.html">Mock exam</a><a href="flashcards.html">Flashcards</a><a href="progress.html">Progress</a><a href="cheat-sheet.html">Cheat sheet</a><a href="labs.html" aria-current="page">Labs</a><a href="resources.html">Resources</a></nav>
+<button class="theme-toggle" type="button" aria-label="Toggle theme">☾</button>
+</div></header>
+<main class="wrap">
+<h1>Hands-on Labs</h1>
+<p>The exam is scenario-based, and building these makes the answers obvious. Put your code for each lab in <code>labs/NN-name/</code>.</p>
+<p>Setup: <code>export ANTHROPIC_API_KEY=...</code> (never commit it), then <code>pip install anthropic claude-agent-sdk mcp</code> or the npm equivalents. Use the latest models (e.g. <code>claude-sonnet-5-5</code>, <code>claude-haiku-5-5</code>, <code>claude-opus-5-5</code>).</p>
+<h2>Lab 1 — Raw agent loop (D1, D2)</h2>
+<p>Build a loop with two tools (<code>get_weather</code>, <code>convert_units</code>) using the Messages API.</p>
+<ul>
+<li>Branch on <code>stop_reason</code>, handle parallel <code>tool_use</code> blocks, and cap iterations at 10.</li>
+<li>Make one tool fail with <code>is_error: true</code> and watch Claude recover.</li>
+<li>✅ Done when a multi-step question finishes with <code>end_turn</code> and you've logged every <code>stop_reason</code>.</li>
+</ul>
+<h2>Lab 2 — Orchestrator and subagents (D1, D5)</h2>
+<p>With the Agent SDK (or your own loop), create an orchestrator that splits a research question into 3 subtasks for Haiku subagents.</p>
+<ul>
+<li>Write a complete delegation brief: objective, scope, what's already covered, and output schema.</li>
+<li>Subagents return ≤ 200-word structured findings, which the orchestrator combines.</li>
+<li>✅ Compare token usage against a single-agent version.</li>
+</ul>
+<h2>Lab 3 — MCP server (D2)</h2>
+<p>Write a stdio MCP server with one tool (<code>search_notes</code>), one resource (<code>notes://index</code>), and one prompt (<code>summarise_notes</code>).</p>
+<ul>
+<li><code>claude mcp add notes -- python server.py</code>, then use it from Claude Code and run the prompt as a slash command.</li>
+<li>✅ Rewrite the tool description twice and see how selection changes.</li>
+</ul>
+<h2>Lab 4 — Structured extraction (D4)</h2>
+<p>Extract invoice fields from 5 sample texts.</p>
+<ul>
+<li>Version A: prompt only. Version B: forced tool. Version C: structured outputs.</li>
+<li>Make <code>po_number</code> nullable, add semantic validation (line items add up to the total), and add a retry loop that feeds the errors back.</li>
+<li>✅ Record the parse failure rate for each version.</li>
+</ul>
+<h2>Lab 5 — Claude Code configuration (D3)</h2>
+<p>In a sample repo, add:</p>
+<ul>
+<li><code>CLAUDE.md</code> with build and test commands, plus a <code>.claude/rules/api.md</code> scoped with <code>paths:</code></li>
+<li><code>.claude/settings.json</code> with allow and deny rules (deny <code>Edit(./db/migrations/**)</code>)</li>
+<li>A <code>PreToolUse</code> hook that blocks writes to <code>.env</code> (exit 2)</li>
+<li>A Skill in <code>.claude/skills/release-notes/SKILL.md</code></li>
+<li>A subagent in <code>.claude/agents/test-runner.md</code></li>
+<li>A headless run: <code>claude -p "run tests and summarise" --output-format json --max-turns 5</code></li>
+<li>✅ Each one demonstrably triggers.</li>
+</ul>
+<h2>Lab 6 — Prompt caching (D5)</h2>
+<p>Send a 10k-token document plus question 3 times with <code>cache_control</code> on the document.</p>
+<ul>
+<li>Log <code>cache_creation_input_tokens</code> and <code>cache_read_input_tokens</code>.</li>
+<li>Then add a timestamp at the start of the system prompt and watch the cache break.</li>
+<li>✅ You can explain every number in <code>usage</code>.</li>
+</ul>
+</main>
+<footer class="site-footer">Personal study materials for the Claude Certified Architect – Foundations (CCAR‑F) exam. Not affiliated with or endorsed by Anthropic. Practice questions are original, not real exam items.</footer>
+
+</body>
+</html>

@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D3 Claude Code Configuration &amp; Workflows · CCAR-F notes</title>
+<meta name="description" content="Study notes: Claude Code Configuration &amp; Workflows">
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/site.js"></script>
+</head>
+<body data-page="notes-d3">
+<header class="site-header"><div class="bar">
+<a class="brand" href="../index.html">CCAR<span>‑F</span> Study</a>
+<nav class="site-nav" aria-label="Main"><a href="../index.html">Home</a><a href="../study-plan.html">Study plan</a><a href="../domains/d1-agentic-architecture.html" aria-current="page">Notes</a><a href="../practice/index.html">Practice</a><a href="../practice/mock.html">Mock exam</a><a href="../flashcards.html">Flashcards</a><a href="../progress.html">Progress</a><a href="../cheat-sheet.html">Cheat sheet</a><a href="../labs.html">Labs</a><a href="../resources.html">Resources</a></nav>
+<button class="theme-toggle" type="button" aria-label="Toggle theme">☾</button>
+</div></header>
+<main class="wrap">
+<p class="crumbs"><a href="d1-agentic-architecture.html">D1 Agentic</a> · <a href="d2-tool-design-mcp.html">D2 Tools &amp; MCP</a> · <strong>D3</strong> · <a href="d4-prompt-engineering.html">D4 Prompting</a> · <a href="d5-context-reliability.html">D5 Context</a></p><h1>D3 — Claude Code Configuration &amp; Workflows (20%)</h1>
+<figure class="diagram"><a href="../diagrams/06-claude-code-config.svg" target="_blank" rel="noopener"><img src="../diagrams/06-claude-code-config.svg" alt="Claude Code configuration map" loading="lazy"></a></figure>
+<h2 id="s1">1. Memory: CLAUDE.md</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Level</th>
+<th>Location</th>
+<th>Shared?</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Enterprise / managed policy</td>
+<td>OS-level managed path (e.g. <code>/Library/Application Support/ClaudeCode/CLAUDE.md</code> on macOS)</td>
+<td>Org-wide, can't be overridden</td>
+</tr>
+<tr>
+<td>Project</td>
+<td><code>./CLAUDE.md</code> or <code>./.claude/CLAUDE.md</code></td>
+<td>Checked in, so the team shares it</td>
+</tr>
+<tr>
+<td>User</td>
+<td><code>~/.claude/CLAUDE.md</code></td>
+<td>You, all projects</td>
+</tr>
+<tr>
+<td>Local project</td>
+<td><code>./CLAUDE.local.md</code> (deprecated in favour of imports)</td>
+<td>You only, git-ignored</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li>Claude Code reads CLAUDE.md files <strong>recursively upward</strong> from the working directory, and loads files in <strong>subdirectories</strong> when it reads files there.</li>
+<li>More specific instructions take precedence over broader ones. Managed policy sits at the top.</li>
+<li><code>@path/to/file</code> <strong>imports</strong> other files, with a maximum recursion depth.</li>
+<li><code>/init</code> generates a starter CLAUDE.md, and <code>/memory</code> opens the memory files for editing.</li>
+<li>Keep it concise and specific: build and test commands, conventions, and "gotchas". It costs context on every session.</li>
+<li><strong>Path-scoped rules:</strong> <code>.claude/rules/*.md</code> with YAML frontmatter <code>paths:</code> globs, such as <code>paths: ["src/api/**/*.ts"]</code>, apply only when working on matching files.</li>
+</ul>
+<h2 id="s2">2. Settings and permissions</h2>
+<ul>
+<li>Precedence, highest first: <strong>managed</strong> &gt; command-line args &gt; <strong>local project</strong> (<code>.claude/settings.local.json</code>) &gt; <strong>shared project</strong> (<code>.claude/settings.json</code>) &gt; <strong>user</strong> (<code>~/.claude/settings.json</code>).</li>
+<li><code>permissions.allow</code> / <code>ask</code> / <code>deny</code> rules such as <code>"Bash(npm run test:*)"</code>, <code>"Read(./.env)"</code> and <code>"WebFetch(domain:example.com)"</code>. <strong>Deny wins.</strong></li>
+<li><strong>Permission modes:</strong> <code>default</code> (asks), <code>acceptEdits</code>, <code>plan</code> (read-only exploration that proposes a plan), and <code>bypassPermissions</code> (only in sandboxes or containers). Shift+Tab cycles modes.</li>
+</ul>
+<h2 id="s3">3. Plan Mode</h2>
+<ul>
+<li>Claude researches read-only, then presents a plan for approval before editing.</li>
+<li>Use it for multi-file or architectural changes, unfamiliar codebases, and anything you want reviewed before code is written. It's often unnecessary for one-line fixes.</li>
+</ul>
+<h2 id="s4">4. Extension points</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Feature</th>
+<th>Where</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Slash commands</strong></td>
+<td><code>.claude/commands/*.md</code> (project) or <code>~/.claude/commands/</code></td>
+<td><code>$ARGUMENTS</code> and <code>$1</code>; frontmatter for <code>allowed-tools</code>, <code>description</code>, <code>model</code></td>
+</tr>
+<tr>
+<td><strong>Subagents</strong></td>
+<td><code>.claude/agents/*.md</code></td>
+<td>Frontmatter <code>name</code>, <code>description</code> (drives delegation), <code>tools</code>, <code>model</code>. Each has its <strong>own context window</strong>.</td>
+</tr>
+<tr>
+<td><strong>Skills</strong></td>
+<td><code>.claude/skills/&lt;name&gt;/SKILL.md</code></td>
+<td>Frontmatter <code>name</code> and <code>description</code> are required, plus optional <code>allowed-tools</code>. Bundled scripts and references. Loaded <strong>on demand</strong> when the description matches the task.</td>
+</tr>
+<tr>
+<td><strong>Hooks</strong></td>
+<td><code>hooks</code> in settings.json</td>
+<td>Events: <code>PreToolUse</code>, <code>PostToolUse</code>, <code>UserPromptSubmit</code>, <code>Notification</code>, <code>Stop</code>, <code>SubagentStop</code>, <code>PreCompact</code>, <code>SessionStart</code>, <code>SessionEnd</code>. Matchers on tool name. Exit code <strong>2 blocks</strong> (stderr goes back to Claude), and JSON output can allow, deny or ask.</td>
+</tr>
+<tr>
+<td><strong>MCP servers</strong></td>
+<td><code>.mcp.json</code> / <code>claude mcp add</code></td>
+<td>See D2</td>
+</tr>
+<tr>
+<td><strong>Plugins</strong></td>
+<td>Marketplaces</td>
+<td>Bundle commands, agents, skills, hooks and MCP servers</td>
+</tr>
+<tr>
+<td><strong>Output styles</strong></td>
+<td><code>/output-style</code></td>
+<td>Change the system-prompt persona</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>When to use what:</strong> use a hook for something that <strong>must always</strong> happen (format on save, block <code>rm -rf</code>, protect <code>.env</code>). Use a skill for a reusable procedure. Use a subagent for an isolated subtask or a noisy investigation. Use CLAUDE.md for always-relevant project facts.</p>
+<h2 id="s5">5. Sessions and context</h2>
+<ul>
+<li><code>claude -c</code> continues the most recent session, and <code>claude -r</code> resumes a chosen session.</li>
+<li><code>/clear</code> resets context between unrelated tasks. <code>/compact [focus]</code> summarises the history, and auto-compaction runs near the context limit.</li>
+<li><strong>Checkpoints:</strong> Esc Esc / <code>/rewind</code> restores code and/or conversation to an earlier point. Checkpoints don't track changes made through bash commands or outside Claude Code, so they aren't a replacement for git.</li>
+<li><code>/context</code> shows what's using the context window.</li>
+</ul>
+<h2 id="s6">6. Headless and CI/CD</h2>
+<ul>
+<li><code>claude -p "prompt"</code> runs non-interactively (print mode).</li>
+<li><code>--output-format json</code> or <code>stream-json</code> for parsing, <code>--max-turns N</code> to bound the run, <code>--allowedTools</code> / <code>--disallowedTools</code>, <code>--permission-mode</code>, and <code>--append-system-prompt</code>.</li>
+<li>GitHub Actions: <code>anthropics/claude-code-action</code>, which responds to <code>@claude</code> mentions and can review PRs.</li>
+<li>In CI, <strong>pre-approve only the tools needed</strong>, cap turns, run in a sandbox or container, and keep secrets in the CI secret store.</li>
+</ul>
+<h2 id="s7">7. Recommended workflows</h2>
+<ul>
+<li><strong>Explore → Plan → Code → Commit.</strong></li>
+<li><strong>Test-driven development:</strong> write the tests, confirm they fail, commit them, then implement until they pass without changing the tests.</li>
+<li>Give Claude <strong>verification targets</strong> (tests, screenshots, linters).</li>
+<li>Run parallel work with <strong>git worktrees</strong> and several sessions.</li>
+<li>Use subagents to protect the main context during broad searches.</li>
+</ul>
+<h2 id="s8">8. Common traps</h2>
+<ul>
+<li>Putting a "never edit migrations" rule in CLAUDE.md when a <code>PreToolUse</code> hook or a deny rule is what actually enforces it.</li>
+<li>Storing personal preferences in the shared project settings.</li>
+<li><code>bypassPermissions</code> on a developer laptop.</li>
+<li>Bloated CLAUDE.md files that waste context every session.</li>
+</ul><h2>Practise this domain</h2><div class="grid"><div class="card"><h3><a href="../practice/d3-1.html">Set 1</a></h3><p class="small muted">Claude Code Configuration &amp; Workflows</p><span class="pill" data-set-score="d3-1">Not taken</span></div><div class="card"><h3><a href="../practice/d3-2.html">Set 2</a></h3><p class="small muted">Memory, Settings &amp; Hooks</p><span class="pill" data-set-score="d3-2">Not taken</span></div><div class="card"><h3><a href="../practice/d3-3.html">Set 3</a></h3><p class="small muted">Workflows, Subagents, Skills, Plugins &amp; CI</p><span class="pill" data-set-score="d3-3">Not taken</span></div></div>
+</main>
+<footer class="site-footer">Personal study materials for the Claude Certified Architect – Foundations (CCAR‑F) exam. Not affiliated with or endorsed by Anthropic. Practice questions are original, not real exam items.</footer>
+
+</body>
+</html>

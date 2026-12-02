@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D5 Context Management &amp; Reliability · CCAR-F notes</title>
+<meta name="description" content="Study notes: Context Management &amp; Reliability">
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/site.js"></script>
+</head>
+<body data-page="notes-d5">
+<header class="site-header"><div class="bar">
+<a class="brand" href="../index.html">CCAR<span>‑F</span> Study</a>
+<nav class="site-nav" aria-label="Main"><a href="../index.html">Home</a><a href="../study-plan.html">Study plan</a><a href="../domains/d1-agentic-architecture.html" aria-current="page">Notes</a><a href="../practice/index.html">Practice</a><a href="../practice/mock.html">Mock exam</a><a href="../flashcards.html">Flashcards</a><a href="../progress.html">Progress</a><a href="../cheat-sheet.html">Cheat sheet</a><a href="../labs.html">Labs</a><a href="../resources.html">Resources</a></nav>
+<button class="theme-toggle" type="button" aria-label="Toggle theme">☾</button>
+</div></header>
+<main class="wrap">
+<p class="crumbs"><a href="d1-agentic-architecture.html">D1 Agentic</a> · <a href="d2-tool-design-mcp.html">D2 Tools &amp; MCP</a> · <a href="d3-claude-code.html">D3 Claude Code</a> · <a href="d4-prompt-engineering.html">D4 Prompting</a> · <strong>D5</strong></p><h1>D5 — Context Management &amp; Reliability (15%)</h1>
+<h2 id="s1">1. The context window</h2>
+<ul>
+<li>Everything counts: the system prompt, tool definitions, the message history, tool results, and thinking.</li>
+<li>More context isn't free. Cost and latency rise, and <strong>attention dilutes</strong> ("context rot").</li>
+<li><strong>Lost in the middle:</strong> information buried in the middle of a long context is used less reliably than information at the start or end. Put critical facts at the <strong>top</strong> (or near the query at the end) and repeat key constraints close to the question.</li>
+</ul>
+<h2 id="s2">2. Strategies for long-running agents</h2>
+<figure class="diagram"><a href="../diagrams/09-case-facts.svg" target="_blank" rel="noopener"><img src="../diagrams/09-case-facts.svg" alt="Case facts vs summarisation" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Technique</th>
+<th>How</th>
+<th>Watch out for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Compaction / summarisation</strong></td>
+<td>Summarise old turns and continue with the summary</td>
+<td><strong>Progressive summarisation loses detail.</strong> Exact numbers, IDs, dates and commitments get paraphrased or dropped over successive summaries.</td>
+</tr>
+<tr>
+<td><strong>Case facts block</strong></td>
+<td>Keep a structured, authoritative block (customer ID, order numbers, amounts, policy limits, decisions made) that is <strong>carried verbatim</strong> and updated explicitly, never re-summarised</td>
+<td>Keep it small. It is the source of truth.</td>
+</tr>
+<tr>
+<td><strong>Tool-result clearing</strong></td>
+<td>Remove or replace old bulky tool outputs once they've been used</td>
+<td>Keep a reference so the data can be fetched again</td>
+</tr>
+<tr>
+<td><strong>External memory / notes</strong></td>
+<td>The agent writes progress to a file or the memory tool and reads it back later</td>
+<td>Structure it, e.g. progress.md or a JSON state file</td>
+</tr>
+<tr>
+<td><strong>Subagents</strong></td>
+<td>Hand noisy exploration to a separate context and return a condensed result</td>
+<td>The subagent needs a complete brief</td>
+</tr>
+<tr>
+<td><strong>Just-in-time retrieval</strong></td>
+<td>Keep identifiers (paths, URLs, IDs) and load the content only when needed</td>
+<td>Retrieval latency</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s3">3. Prompt caching</h2>
+<figure class="diagram"><a href="../diagrams/08-prompt-caching.svg" target="_blank" rel="noopener"><img src="../diagrams/08-prompt-caching.svg" alt="Prompt caching" loading="lazy"></a></figure>
+<ul>
+<li>Mark a stable prefix with <code>cache_control: {"type": "ephemeral"}</code> on a block. The cache covers tools, then system, then messages, <strong>in that order</strong>, up to that breakpoint.</li>
+<li>The default TTL is <strong>5 minutes</strong>, refreshed on each hit. A <strong>1-hour</strong> TTL is available at a higher write cost.</li>
+<li><strong>Cache writes</strong> cost more than base input tokens, and <strong>cache reads</strong> cost far less (about 10%). Check <code>cache_creation_input_tokens</code> and <code>cache_read_input_tokens</code> in <code>usage</code>.</li>
+<li>There are up to 4 breakpoints, and a minimum cacheable length that depends on the model.</li>
+<li><strong>Any change in the prefix invalidates everything after it.</strong> Put static content first (tools, system, big documents) and variable content last. Avoid timestamps or reordered tools in the prefix.</li>
+<li>The Python SDK type is <code>CacheControlEphemeralParam</code>.</li>
+<li>Good uses: long system prompts, large documents queried repeatedly, many-shot examples, and agent loops (the history grows but its prefix is stable).</li>
+</ul>
+<h2 id="s4">4. Reliability engineering</h2>
+<ul>
+<li><strong>Retries with exponential backoff and jitter</strong> for 429 / 529 (overloaded) / 5xx. Respect <code>retry-after</code>. The SDKs retry automatically, and you can configure <code>max_retries</code>.</li>
+<li><strong>Timeouts and streaming</strong> for long outputs. Use streaming for large <code>max_tokens</code> values to avoid HTTP timeouts.</li>
+<li><strong>Fallbacks:</strong> another model, a degraded mode, or a human queue.</li>
+<li><strong>Idempotency:</strong> make tools with side effects safe to retry, for example with idempotency keys.</li>
+<li><strong>Batch API (Message Batches):</strong> about 50% cheaper and asynchronous, with results within 24 hours. Use it for non-urgent bulk work such as evals or backfills, not interactive chat.</li>
+<li><strong>Observability:</strong> log prompts, tool calls, <code>stop_reason</code>, and token usage, and trace agent steps.</li>
+<li><strong>Guardrails:</strong> validate inputs and outputs, screen for prompt injection, and enforce permissions in code.</li>
+</ul>
+<h2 id="s5">5. Structured human-in-the-loop handoff</h2>
+<p>A good handoff contains: the <strong>case facts</strong>, the goal, the actions already taken (with results), the current blocker or decision needed, options with a recommendation, and confidence. The human should be able to act without reading the transcript.</p>
+<h2 id="s6">6. Model selection for cost and latency</h2>
+<ul>
+<li><strong>Haiku:</strong> fast and cheap. Good for classification, routing, extraction at scale, and subagent workers.</li>
+<li><strong>Sonnet:</strong> balanced default for most agents and coding.</li>
+<li><strong>Opus:</strong> hardest reasoning, long-horizon agentic work, and orchestrators.</li>
+<li>Common pattern: a stronger orchestrator with cheaper workers, or route by difficulty.</li>
+</ul>
+<h2 id="s7">7. Common traps</h2>
+<ul>
+<li>Re-summarising the summary until the refund amount is wrong. Use a case facts block.</li>
+<li>Putting a timestamp at the top of the system prompt, which breaks the cache on every call.</li>
+<li>Using the Batch API for a latency-sensitive user feature.</li>
+<li>Retrying a 400 invalid-request error. Fix the request instead.</li>
+</ul><h2>Practise this domain</h2><div class="grid"><div class="card"><h3><a href="../practice/d5-1.html">Set 1</a></h3><p class="small muted">Context Management &amp; Reliability</p><span class="pill" data-set-score="d5-1">Not taken</span></div><div class="card"><h3><a href="../practice/d5-2.html">Set 2</a></h3><p class="small muted">Context Engineering &amp; Caching</p><span class="pill" data-set-score="d5-2">Not taken</span></div><div class="card"><h3><a href="../practice/d5-3.html">Set 3</a></h3><p class="small muted">Production Reliability &amp; Operations</p><span class="pill" data-set-score="d5-3">Not taken</span></div></div>
+</main>
+<footer class="site-footer">Personal study materials for the Claude Certified Architect – Foundations (CCAR‑F) exam. Not affiliated with or endorsed by Anthropic. Practice questions are original, not real exam items.</footer>
+
+</body>
+</html>

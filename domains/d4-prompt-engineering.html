@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D4 Prompt Engineering &amp; Structured Output · CCAR-F notes</title>
+<meta name="description" content="Study notes: Prompt Engineering &amp; Structured Output">
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/site.js"></script>
+</head>
+<body data-page="notes-d4">
+<header class="site-header"><div class="bar">
+<a class="brand" href="../index.html">CCAR<span>‑F</span> Study</a>
+<nav class="site-nav" aria-label="Main"><a href="../index.html">Home</a><a href="../study-plan.html">Study plan</a><a href="../domains/d1-agentic-architecture.html" aria-current="page">Notes</a><a href="../practice/index.html">Practice</a><a href="../practice/mock.html">Mock exam</a><a href="../flashcards.html">Flashcards</a><a href="../progress.html">Progress</a><a href="../cheat-sheet.html">Cheat sheet</a><a href="../labs.html">Labs</a><a href="../resources.html">Resources</a></nav>
+<button class="theme-toggle" type="button" aria-label="Toggle theme">☾</button>
+</div></header>
+<main class="wrap">
+<p class="crumbs"><a href="d1-agentic-architecture.html">D1 Agentic</a> · <a href="d2-tool-design-mcp.html">D2 Tools &amp; MCP</a> · <a href="d3-claude-code.html">D3 Claude Code</a> · <strong>D4</strong> · <a href="d5-context-reliability.html">D5 Context</a></p><h1>D4 — Prompt Engineering &amp; Structured Output (20%)</h1>
+<h2 id="s1">1. Core techniques (in Anthropic's recommended order of reach)</h2>
+<ol>
+<li><strong>Be clear and direct.</strong> Give context: who the audience is, why the task matters, and what "done" looks like. Number the steps.</li>
+<li><strong>Use examples (multishot).</strong> 3–5 diverse, relevant examples wrapped in <code>&lt;example&gt;</code> tags. This is the best tool for consistent format and tone.</li>
+<li><strong>Let Claude think.</strong> Ask for chain of thought in <code>&lt;thinking&gt;</code> tags, or enable <strong>extended thinking</strong> with a <code>budget_tokens</code>. This helps with complex reasoning, but costs latency and tokens.</li>
+<li><strong>XML tags</strong> separate instructions, context, documents and examples, e.g. <code>&lt;contract&gt;</code>, <code>&lt;instructions&gt;</code>. Tag names are arbitrary but should be consistent.</li>
+<li><strong>System prompt / role:</strong> set the role and persistent rules in <code>system</code>. Put the task-specific content in the user turn.</li>
+<li><strong>Prefill</strong> the assistant turn to force a start, e.g. <code>{</code>. This isn't supported with extended thinking, and newer models may restrict it, so prefer structured outputs or tools.</li>
+<li><strong>Chain prompts</strong> for multi-stage tasks. Each step gets full attention and can be inspected.</li>
+<li><strong>Long-context tips:</strong> put long documents at the <strong>top</strong> and the query at the <strong>end</strong>, wrap each doc with source metadata, and ask Claude to quote the relevant passages before answering.</li>
+</ol>
+<p>Also: tell Claude what <strong>to do</strong> rather than only what not to do, and explain <em>why</em> a rule exists so it can generalise. Newer models follow instructions precisely, so ask explicitly for the behaviour you want, e.g. "make the changes" rather than "can you suggest…".</p>
+<h2 id="s2">2. Structured output options</h2>
+<figure class="diagram"><a href="../diagrams/07-structured-output.svg" target="_blank" rel="noopener"><img src="../diagrams/07-structured-output.svg" alt="Structured output" loading="lazy"></a></figure>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Approach</th>
+<th>Reliability</th>
+<th>Notes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>"Respond in JSON" in the prompt</td>
+<td>Lowest</td>
+<td>Can drift, add prose, or break the schema</td>
+</tr>
+<tr>
+<td>Prefill <code>{</code> plus examples</td>
+<td>Medium</td>
+<td>Cheap, but no guarantee</td>
+</tr>
+<tr>
+<td><strong>Forced tool use</strong>: define a tool whose <code>input_schema</code> is your schema and set <code>tool_choice: {"type":"tool","name":"record_x"}</code></td>
+<td>High</td>
+<td>Read <code>tool_use.input</code> as the structured result</td>
+</tr>
+<tr>
+<td><strong>Structured outputs</strong> (<code>output_format</code> JSON schema, or <code>strict: true</code> tools, where supported)</td>
+<td>Highest</td>
+<td>Constrained decoding guarantees schema-valid output</td>
+</tr>
+</tbody>
+</table></div>
+<p>Even with schema-valid output, <strong>validate the semantics in code</strong> (business rules, cross-field consistency) and use a <strong>retry loop</strong>: send the validation error back to Claude ("Field <code>total</code> must equal the sum of line items; you returned…") and allow N retries before escalating.</p>
+<p><strong>Design schemas for extraction:</strong></p>
+<ul>
+<li>Make fields <strong>nullable/optional</strong> when the source may not contain them. Required fields encourage made-up values.</li>
+<li>Use <code>enum</code>s with an <code>"other"</code> plus a free-text detail field.</li>
+<li>Add a <code>confidence</code> field or <code>evidence</code> quotes for review routing.</li>
+</ul>
+<h2 id="s3">3. Reducing hallucination</h2>
+<ul>
+<li>Allow Claude to say "I don't know" or "not found in the document".</li>
+<li>Ground answers in direct quotes and ask for citations, or use the <strong>Citations</strong> feature on document blocks.</li>
+<li>Restrict answers to the supplied context when that's what's required.</li>
+<li>Use best-of-N or self-consistency checks for high-stakes outputs.</li>
+</ul>
+<h2 id="s4">4. Determinism and consistency</h2>
+<ul>
+<li>Few-shot examples matter more than <code>temperature</code>. Lower temperature reduces variety but is not a guarantee.</li>
+<li>Fix the output format with schemas, and keep the prompt stable. Changes to the prompt prefix also break caching.</li>
+<li>Build <strong>evals</strong>: a test set with graded outputs (code-graded, LLM-graded with a rubric, or human). Define success criteria before iterating on the prompt.</li>
+</ul>
+<h2 id="s5">5. The 4D framework (AI Fluency)</h2>
+<p>Anthropic's AI Fluency course: <strong>Delegation</strong> (what to hand to AI), <strong>Description</strong> (communicating clearly: product, process and performance), <strong>Discernment</strong> (evaluating outputs), and <strong>Diligence</strong> (responsibility, transparency, and accountability).</p>
+<h2 id="s6">6. Common traps</h2>
+<ul>
+<li>Using prompt-only JSON for a pipeline that must never break. Use forced tool use or structured outputs.</li>
+<li>Making every extraction field required, which leads to fabricated values.</li>
+<li>Burying the question above 100 pages of documents.</li>
+<li>Only negative instructions ("don't use markdown") without saying what to do instead.</li>
+</ul><h2>Practise this domain</h2><div class="grid"><div class="card"><h3><a href="../practice/d4-1.html">Set 1</a></h3><p class="small muted">Prompt Engineering &amp; Structured Output</p><span class="pill" data-set-score="d4-1">Not taken</span></div><div class="card"><h3><a href="../practice/d4-2.html">Set 2</a></h3><p class="small muted">Prompting Techniques</p><span class="pill" data-set-score="d4-2">Not taken</span></div><div class="card"><h3><a href="../practice/d4-3.html">Set 3</a></h3><p class="small muted">Structured Output, Schemas &amp; Evals</p><span class="pill" data-set-score="d4-3">Not taken</span></div></div>
+</main>
+<footer class="site-footer">Personal study materials for the Claude Certified Architect – Foundations (CCAR‑F) exam. Not affiliated with or endorsed by Anthropic. Practice questions are original, not real exam items.</footer>
+
+</body>
+</html>

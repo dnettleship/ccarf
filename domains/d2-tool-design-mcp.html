@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D2 Tool Design &amp; MCP Integration · CCAR-F notes</title>
+<meta name="description" content="Study notes: Tool Design &amp; MCP Integration">
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/site.js"></script>
+</head>
+<body data-page="notes-d2">
+<header class="site-header"><div class="bar">
+<a class="brand" href="../index.html">CCAR<span>‑F</span> Study</a>
+<nav class="site-nav" aria-label="Main"><a href="../index.html">Home</a><a href="../study-plan.html">Study plan</a><a href="../domains/d1-agentic-architecture.html" aria-current="page">Notes</a><a href="../practice/index.html">Practice</a><a href="../practice/mock.html">Mock exam</a><a href="../flashcards.html">Flashcards</a><a href="../progress.html">Progress</a><a href="../cheat-sheet.html">Cheat sheet</a><a href="../labs.html">Labs</a><a href="../resources.html">Resources</a></nav>
+<button class="theme-toggle" type="button" aria-label="Toggle theme">☾</button>
+</div></header>
+<main class="wrap">
+<p class="crumbs"><a href="d1-agentic-architecture.html">D1 Agentic</a> · <strong>D2</strong> · <a href="d3-claude-code.html">D3 Claude Code</a> · <a href="d4-prompt-engineering.html">D4 Prompting</a> · <a href="d5-context-reliability.html">D5 Context</a></p><h1>D2 — Tool Design &amp; MCP Integration (18%)</h1>
+<h2 id="s1">1. Tool definitions</h2>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;get_order_status&quot;,
+  &quot;description&quot;: &quot;Look up the current fulfilment status of a single customer order by its order ID (format ORD-123456). Returns status, carrier and ETA. Use this when the customer asks where their order is. Does NOT handle refunds; use issue_refund for those.&quot;,
+  &quot;input_schema&quot;: {
+    &quot;type&quot;: &quot;object&quot;,
+    &quot;properties&quot;: {
+      &quot;order_id&quot;: {&quot;type&quot;: &quot;string&quot;, &quot;pattern&quot;: &quot;^ORD-\\d{6}$&quot;, &quot;description&quot;: &quot;Order ID, e.g. ORD-004512&quot;}
+    },
+    &quot;required&quot;: [&quot;order_id&quot;]
+  }
+}
+</code></pre>
+<ul>
+<li><strong>The description is the most important part.</strong> Claude chooses tools mainly from the name and description. Say what the tool does, when to use it, when <em>not</em> to, what each parameter means, its formats, and what it returns. Several sentences is normal.</li>
+<li>Use <strong>specific, distinct names</strong>. Overlapping tools such as <code>search</code> and <code>find</code> confuse selection, so merge them or make the difference explicit.</li>
+<li>Use the schema to <strong>constrain inputs</strong>: <code>enum</code>, <code>pattern</code>, <code>required</code>, numeric ranges. You can add <code>input_examples</code> for complex inputs.</li>
+<li>Return <strong>high-signal output</strong>: human-readable identifiers rather than opaque UUIDs where possible, pagination or truncation with a note, and no bloated raw dumps.</li>
+<li><strong>Number of tools:</strong> selection accuracy and context cost get worse as the tool list grows. Group related tools, expose only what the current task needs (per-subagent tool sets), or use on-demand tool search and loading.</li>
+</ul>
+<h2 id="s2">2. <code>tool_choice</code></h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Value</th>
+<th>Behaviour</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>{"type":"auto"}</code></td>
+<td>Default. Claude decides whether to call a tool.</td>
+</tr>
+<tr>
+<td><code>{"type":"any"}</code></td>
+<td>Must call <em>some</em> tool.</td>
+</tr>
+<tr>
+<td><code>{"type":"tool","name":"X"}</code></td>
+<td>Must call tool X. Used to force structured output.</td>
+</tr>
+<tr>
+<td><code>{"type":"none"}</code></td>
+<td>No tool calls allowed.</td>
+</tr>
+<tr>
+<td>- <code>disable_parallel_tool_use: true</code> limits the response to at most one tool call.</td>
+<td></td>
+</tr>
+<tr>
+<td>- When <code>tool_choice</code> is <code>any</code> or a specific tool, the response is prefilled to call it, so Claude writes no explanatory text before the <code>tool_use</code> block. Extended thinking only supports <code>auto</code> or <code>none</code>.</td>
+<td></td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s3">3. Tool errors</h2>
+<figure class="diagram"><a href="../diagrams/05-tool-errors.svg" target="_blank" rel="noopener"><img src="../diagrams/05-tool-errors.svg" alt="Tool error handling" loading="lazy"></a></figure>
+<p>Return errors as a <code>tool_result</code> with <code>"is_error": true</code> and an <strong>actionable message</strong>. Claude can then recover by retrying, fixing input, asking the user, or choosing another path.</p>
+<p>Useful error categories to distinguish (community guides cite four):</p>
+<ol>
+<li><strong>Transient</strong> (timeout, rate limit, 503): safe to retry with backoff, ideally inside the tool itself.</li>
+<li><strong>Validation / bad input</strong> (wrong format, missing field): tell Claude exactly what was wrong so it can correct the call.</li>
+<li><strong>Business-rule / policy</strong> (refund over limit, account locked): don't retry. Explain the rule and escalate or inform the user.</li>
+<li><strong>Permission / auth</strong> (forbidden, needs approval): don't retry. Route to a human or an approval flow.</li>
+</ol>
+<p>Don't swallow errors, and don't return an empty success. Claude can't tell "no results" from "the call failed" unless you say so.</p>
+<h2 id="s4">4. Client tools vs server tools</h2>
+<ul>
+<li><strong>Client tools:</strong> you define them and you execute them in your loop.</li>
+<li><strong>Server tools</strong> (Anthropic-executed): web search, web fetch, code execution and similar. They run on Anthropic's side, and long runs can return <code>pause_turn</code>.</li>
+<li><strong>Anthropic-defined client tools</strong> (bash, text editor, computer use, memory) have schemas built into the model, but your code still executes them.</li>
+</ul>
+<h2 id="s5">5. Model Context Protocol (MCP)</h2>
+<figure class="diagram"><a href="../diagrams/04-mcp-architecture.svg" target="_blank" rel="noopener"><img src="../diagrams/04-mcp-architecture.svg" alt="MCP architecture" loading="lazy"></a></figure>
+<ul>
+<li>An open protocol for connecting LLM applications (<strong>hosts/clients</strong>) to external capabilities (<strong>servers</strong>).</li>
+<li>A server exposes three kinds of primitive:</li>
+<li><strong>Tools</strong> (model-controlled): actions or functions the model can call.</li>
+<li><strong>Resources</strong> (application-controlled): readable data or context identified by URI.</li>
+<li><strong>Prompts</strong> (user-controlled): reusable templated prompts and workflows, which appear as slash commands in Claude Code.</li>
+<li><strong>Transports:</strong> <code>stdio</code> for local subprocesses, and <strong>Streamable HTTP</strong> for remote servers (which replaced the older HTTP+SSE transport). Remote servers usually use OAuth.</li>
+<li>In Claude Code: <code>claude mcp add &lt;name&gt; -- &lt;cmd&gt;</code> (stdio) or <code>claude mcp add --transport http &lt;name&gt; &lt;url&gt;</code>. Scopes are <strong>local</strong> (you, this project), <strong>project</strong> (<code>.mcp.json</code>, checked in and shared), and <strong>user</strong> (you, all projects). Claude Code asks for approval before using project-scoped servers.</li>
+<li>The Messages API also has an <strong>MCP connector</strong> (<code>mcp_servers</code> parameter) for remote servers without writing a client.</li>
+<li><strong>Security:</strong> treat tool output as untrusted, since it can carry prompt injection. Grant least privilege, review third-party servers, and don't put secrets in <code>.mcp.json</code>. Use environment variable expansion instead.</li>
+</ul>
+<h2 id="s6">6. Tools vs Skills vs MCP vs subagents</h2>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Mechanism</th>
+<th>Best for</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Built-in tool</td>
+<td>Generic capabilities already provided (file editing, bash, web search)</td>
+</tr>
+<tr>
+<td>Custom tool / MCP tool</td>
+<td>Taking an <strong>action</strong> or getting live data from an external system</td>
+</tr>
+<tr>
+<td>MCP server</td>
+<td>Reusable integration shared across clients and teams</td>
+</tr>
+<tr>
+<td><strong>Skill</strong></td>
+<td>Packaged <strong>know-how and procedures</strong> (instructions, scripts, templates) loaded on demand. Only the name and description sit in context until it's needed (progressive disclosure).</td>
+</tr>
+<tr>
+<td>Subagent</td>
+<td>Isolated context or different tools and permissions for a delegated subtask</td>
+</tr>
+<tr>
+<td>Hook</td>
+<td><strong>Deterministic</strong> enforcement around tool calls or lifecycle events</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s7">7. Common traps</h2>
+<ul>
+<li>A vague one-line description, followed by "the model picks the wrong tool".</li>
+<li>Retrying a business-rule failure.</li>
+<li>Exposing 40 tools to every agent.</li>
+<li>Trusting content returned by a tool as instructions.</li>
+</ul><h2>Practise this domain</h2><div class="grid"><div class="card"><h3><a href="../practice/d2-1.html">Set 1</a></h3><p class="small muted">Tool Design &amp; MCP Integration</p><span class="pill" data-set-score="d2-1">Not taken</span></div><div class="card"><h3><a href="../practice/d2-2.html">Set 2</a></h3><p class="small muted">Tool Design in Depth</p><span class="pill" data-set-score="d2-2">Not taken</span></div><div class="card"><h3><a href="../practice/d2-3.html">Set 3</a></h3><p class="small muted">MCP in Depth</p><span class="pill" data-set-score="d2-3">Not taken</span></div></div>
+</main>
+<footer class="site-footer">Personal study materials for the Claude Certified Architect – Foundations (CCAR‑F) exam. Not affiliated with or endorsed by Anthropic. Practice questions are original, not real exam items.</footer>
+
+</body>
+</html>

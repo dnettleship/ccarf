@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>D1 Agentic Architecture &amp; Orchestration · CCAR-F notes</title>
+<meta name="description" content="Study notes: Agentic Architecture &amp; Orchestration">
+<link rel="stylesheet" href="../assets/style.css">
+<script src="../assets/site.js"></script>
+</head>
+<body data-page="notes-d1">
+<header class="site-header"><div class="bar">
+<a class="brand" href="../index.html">CCAR<span>‑F</span> Study</a>
+<nav class="site-nav" aria-label="Main"><a href="../index.html">Home</a><a href="../study-plan.html">Study plan</a><a href="../domains/d1-agentic-architecture.html" aria-current="page">Notes</a><a href="../practice/index.html">Practice</a><a href="../practice/mock.html">Mock exam</a><a href="../flashcards.html">Flashcards</a><a href="../progress.html">Progress</a><a href="../cheat-sheet.html">Cheat sheet</a><a href="../labs.html">Labs</a><a href="../resources.html">Resources</a></nav>
+<button class="theme-toggle" type="button" aria-label="Toggle theme">☾</button>
+</div></header>
+<main class="wrap">
+<p class="crumbs"><strong>D1</strong> · <a href="d2-tool-design-mcp.html">D2 Tools &amp; MCP</a> · <a href="d3-claude-code.html">D3 Claude Code</a> · <a href="d4-prompt-engineering.html">D4 Prompting</a> · <a href="d5-context-reliability.html">D5 Context</a></p><h1>D1 — Agentic Architecture &amp; Orchestration (27%)</h1>
+<p>The largest domain. It tests whether you can choose the <strong>right shape</strong> for a problem and run the <strong>agent loop</strong> correctly.</p>
+<h2 id="s1">1. Workflows vs agents</h2>
+<figure class="diagram"><a href="../diagrams/02-workflow-patterns.svg" target="_blank" rel="noopener"><img src="../diagrams/02-workflow-patterns.svg" alt="Workflow patterns" loading="lazy"></a></figure>
+<p>From Anthropic's <em>Building effective agents</em>:</p>
+<ul>
+<li><strong>Workflow:</strong> LLM calls orchestrated through <strong>predefined code paths</strong>. It is predictable, cheaper, and easier to test.</li>
+<li><strong>Agent:</strong> the LLM <strong>dynamically directs</strong> its own process and tool use. Use it when the steps can't be known in advance.</li>
+<li>Rule of thumb: start with the simplest thing (a single call plus retrieval and examples), then a workflow, and use an agent only when you need its flexibility. Agents trade latency and cost for capability.</li>
+</ul>
+<h3>Workflow patterns</h3>
+<div class="table-wrap"><table>
+<thead>
+<tr>
+<th>Pattern</th>
+<th>What it is</th>
+<th>Use when</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Prompt chaining</td>
+<td>Output of step N feeds step N+1, optionally with programmatic "gates"</td>
+<td>The task splits cleanly into fixed subtasks</td>
+</tr>
+<tr>
+<td>Routing</td>
+<td>Classify input, then send it to a specialised prompt or model</td>
+<td>Inputs fall into distinct categories, e.g. sending easy queries to Haiku</td>
+</tr>
+<tr>
+<td>Parallelisation</td>
+<td><strong>Sectioning</strong> (independent subtasks in parallel) or <strong>voting</strong> (same task several times)</td>
+<td>Speed, or more confidence through diverse attempts</td>
+</tr>
+<tr>
+<td>Orchestrator-workers</td>
+<td>A central LLM breaks the task down at runtime and delegates to workers</td>
+<td>Subtasks aren't known ahead of time, e.g. multi-file code changes</td>
+</tr>
+<tr>
+<td>Evaluator-optimiser</td>
+<td>One LLM generates and another critiques in a loop</td>
+<td>Clear evaluation criteria exist and iteration measurably helps</td>
+</tr>
+</tbody>
+</table></div>
+<h2 id="s2">2. The agent loop</h2>
+<figure class="diagram"><a href="../diagrams/01-agent-loop.svg" target="_blank" rel="noopener"><img src="../diagrams/01-agent-loop.svg" alt="Agent loop" loading="lazy"></a></figure>
+<pre><code>messages = [user_msg]
+while True:
+    resp = client.messages.create(model, tools, messages, ...)
+    messages.append({&quot;role&quot;: &quot;assistant&quot;, &quot;content&quot;: resp.content})
+    if resp.stop_reason == &quot;tool_use&quot;:
+        results = [run_tool(b) for b in resp.content if b.type == &quot;tool_use&quot;]
+        messages.append({&quot;role&quot;: &quot;user&quot;, &quot;content&quot;: results})  # tool_result blocks
+        continue
+    break  # end_turn, max_tokens, stop_sequence, refusal, pause_turn ...
+</code></pre>
+<p>Key facts:</p>
+<ul>
+<li><strong><code>stop_reason</code> values:</strong> <code>end_turn</code> (finished naturally), <code>tool_use</code> (wants a tool run), <code>max_tokens</code> (cut off, so raise the limit or continue), <code>stop_sequence</code>, <code>pause_turn</code> (a server-tool long turn was paused, so send the response back to continue), and <code>refusal</code>.</li>
+<li>Every <code>tool_use</code> block needs a matching <code>tool_result</code> with the same <code>tool_use_id</code>, in the <strong>next user message</strong>. Put the tool_result blocks <strong>first</strong> in that message's content.</li>
+<li>Claude can return <strong>several tool_use blocks in one turn</strong> (parallel tool use). Run them all and return all their results together.</li>
+<li>Always add a <strong>guard</strong>: a maximum number of iterations, a token or cost budget, or a timeout. Unbounded loops are a classic distractor.</li>
+<li>Don't decide the loop is finished by parsing the assistant's text. Use <code>stop_reason</code>.</li>
+</ul>
+<h2 id="s3">3. Single-agent vs multi-agent</h2>
+<figure class="diagram"><a href="../diagrams/03-orchestrator-subagents.svg" target="_blank" rel="noopener"><img src="../diagrams/03-orchestrator-subagents.svg" alt="Orchestrator and subagents" loading="lazy"></a></figure>
+<ul>
+<li><strong>Single agent</strong> with good tools is the default. It is easier to debug and keeps all context in one place.</li>
+<li><strong>Hub-and-spoke (orchestrator plus subagents)</strong> helps when work is <strong>parallelisable and breadth-first</strong> (for example research across many sources), when subtasks need <strong>separate context windows</strong> to avoid pollution, or when they need different tools or permissions.</li>
+<li>Costs: many times the tokens, coordination overhead, and harder debugging. Anthropic's multi-agent research system reported large quality gains on breadth-heavy research but also much higher token use.</li>
+<li><strong>Subagents do not inherit the parent's conversation.</strong> Everything a subagent needs (objective, constraints, output format, relevant facts, and the boundaries of what <em>not</em> to do) must go in its prompt or task description.</li>
+<li>Subagents should return <strong>condensed, structured results</strong> rather than raw transcripts, so the orchestrator's context stays small.</li>
+<li>Avoid having several agents write to the same shared state at once unless the writes are coordinated. Prefer parallel reads and serialised writes.</li>
+</ul>
+<h2 id="s4">4. Claude Agent SDK</h2>
+<ul>
+<li>The same harness that powers Claude Code, available as a library (Python <code>claude-agent-sdk</code>, TypeScript <code>@anthropic-ai/claude-agent-sdk</code>).</li>
+<li>It provides the agent loop, built-in tools (file read/edit, bash, search), context compaction, permission modes, <strong>hooks</strong> (<code>PreToolUse</code>, <code>PostToolUse</code>, <code>UserPromptSubmit</code>, <code>Stop</code>, <code>SubagentStop</code>, <code>PreCompact</code>, and others), <strong>subagents</strong> (defined programmatically or as <code>.claude/agents/*.md</code>), MCP servers, and session resume.</li>
+<li>Choose the <strong>SDK</strong> when you want an autonomous agent without writing the loop and tool plumbing yourself. Choose the <strong>raw Messages API</strong> when you need full control or a simple, single-shot integration.</li>
+</ul>
+<h2 id="s5">5. Human-in-the-loop and escalation</h2>
+<ul>
+<li>Put approval gates <strong>before irreversible or high-impact actions</strong> such as payments, deletes, external messages and production deploys.</li>
+<li>Enforce gates <strong>deterministically</strong> with permission modes, <code>PreToolUse</code> hooks or a tool that requires approval, rather than by asking the model nicely.</li>
+<li>Escalate when: confidence is low, a policy or limit threshold is exceeded, the user explicitly asks for a human, or the same failure has repeated N times.</li>
+<li>The <strong>handoff</strong> should be a structured summary: the goal, what was done, current state, evidence, the open question, and the recommended next action. The human shouldn't need to read the raw transcript.</li>
+</ul>
+<h2 id="s6">6. Common traps</h2>
+<ul>
+<li>Choosing multi-agent for a sequential, tightly coupled task. Use a single agent or a chain instead.</li>
+<li>Assuming a subagent "knows" what the orchestrator saw.</li>
+<li>Treating <code>max_tokens</code> as success.</li>
+<li>Leaving a loop with no iteration or cost cap.</li>
+<li>Using a prompt instruction where a hook or permission is required ("must never…").</li>
+</ul><h2>Practise this domain</h2><div class="grid"><div class="card"><h3><a href="../practice/d1-1.html">Set 1</a></h3><p class="small muted">Agentic Architecture &amp; Orchestration</p><span class="pill" data-set-score="d1-1">Not taken</span></div><div class="card"><h3><a href="../practice/d1-2.html">Set 2</a></h3><p class="small muted">Agent Loop Mechanics &amp; the Agent SDK</p><span class="pill" data-set-score="d1-2">Not taken</span></div><div class="card"><h3><a href="../practice/d1-3.html">Set 3</a></h3><p class="small muted">Multi-Agent Design &amp; Human-in-the-Loop</p><span class="pill" data-set-score="d1-3">Not taken</span></div></div>
+</main>
+<footer class="site-footer">Personal study materials for the Claude Certified Architect – Foundations (CCAR‑F) exam. Not affiliated with or endorsed by Anthropic. Practice questions are original, not real exam items.</footer>
+
+</body>
+</html>

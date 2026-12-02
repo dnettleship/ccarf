@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cheat sheet · CCAR-F</title>
+<meta name="description" content="Cheat sheet · CCAR-F">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/site.js"></script>
+</head>
+<body data-page="cheat-sheet.html">
+<header class="site-header"><div class="bar">
+<a class="brand" href="index.html">CCAR<span>‑F</span> Study</a>
+<nav class="site-nav" aria-label="Main"><a href="index.html">Home</a><a href="study-plan.html">Study plan</a><a href="domains/d1-agentic-architecture.html">Notes</a><a href="practice/index.html">Practice</a><a href="practice/mock.html">Mock exam</a><a href="flashcards.html">Flashcards</a><a href="progress.html">Progress</a><a href="cheat-sheet.html" aria-current="page">Cheat sheet</a><a href="labs.html">Labs</a><a href="resources.html">Resources</a></nav>
+<button class="theme-toggle" type="button" aria-label="Toggle theme">☾</button>
+</div></header>
+<main class="wrap">
+<h1>CCAR-F Cheat Sheet</h1>
+<p><strong>Decision heuristics (most distractors break one of these)</strong></p>
+<ol>
+<li>Simplest architecture that works: single call → workflow → single agent → multi-agent.</li>
+<li>"Must / never / always" → enforce in <strong>code</strong> (hooks, permissions, schemas, tool validation), not prompts.</li>
+<li>Subagents start with <strong>empty context</strong>, so brief them fully and get condensed results back.</li>
+<li>Exact facts survive only if kept <strong>verbatim</strong> (case facts block), never through repeated summaries.</li>
+<li>Static content first, dynamic content last, for <strong>caching</strong>.</li>
+<li>Distinguish <strong>transient</strong> errors (retry) from <strong>business / permission</strong> errors (explain or escalate).</li>
+<li>Not latency-sensitive plus bulk → <strong>Batch API</strong>.</li>
+<li>Tool output is <strong>untrusted</strong> data.</li>
+</ol>
+<p><strong>Agent loop:</strong> <code>tool_use</code> → run tools → <code>tool_result</code> (same id) → loop. <code>end_turn</code> → done. <code>max_tokens</code> → truncated. <code>pause_turn</code> → send back to continue. Always cap iterations.</p>
+<p><strong>tool_choice:</strong> auto · any · tool(name) · none</p>
+<p><strong>MCP:</strong> Tools (model) · Resources (app) · Prompts (user). stdio / Streamable HTTP. Scopes: local · project (<code>.mcp.json</code>) · user.</p>
+<p><strong>Claude Code:</strong> CLAUDE.md (managed &gt; project &gt; user), <code>@imports</code>, <code>.claude/rules</code> with <code>paths:</code>. Settings: managed &gt; CLI &gt; local &gt; project &gt; user; deny wins. Modes: default / acceptEdits / plan / bypassPermissions. Hooks: exit code 2 blocks. Skills: <code>SKILL.md</code> needs name and description, loaded on demand. Subagents: <code>.claude/agents/*.md</code>. Headless: <code>claude -p --output-format json --max-turns</code>.</p>
+<p><strong>Structured output:</strong> structured outputs / forced tool ≫ prefill ≫ "please return JSON". Nullable fields. Validate and retry.</p>
+<p><strong>Prompting:</strong> clear and direct → examples → thinking → XML tags → role → chaining. Long docs on top, query last.</p>
+<p><strong>Caching:</strong> <code>cache_control: {type: "ephemeral"}</code>, 5 min (or 1 hr), ≤ 4 breakpoints, tools → system → messages.</p>
+<p><strong>Models:</strong> Haiku = fast and cheap workers or routing · Sonnet = balanced default · Opus = hardest reasoning and orchestrators.</p>
+</main>
+<footer class="site-footer">Personal study materials for the Claude Certified Architect – Foundations (CCAR‑F) exam. Not affiliated with or endorsed by Anthropic. Practice questions are original, not real exam items.</footer>
+
+</body>
+</html>

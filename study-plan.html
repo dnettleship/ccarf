@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Study plan · CCAR-F</title>
+<meta name="description" content="Study plan · CCAR-F">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/site.js"></script>
+</head>
+<body data-page="study-plan.html">
+<header class="site-header"><div class="bar">
+<a class="brand" href="index.html">CCAR<span>‑F</span> Study</a>
+<nav class="site-nav" aria-label="Main"><a href="index.html">Home</a><a href="study-plan.html" aria-current="page">Study plan</a><a href="domains/d1-agentic-architecture.html">Notes</a><a href="practice/index.html">Practice</a><a href="practice/mock.html">Mock exam</a><a href="flashcards.html">Flashcards</a><a href="progress.html">Progress</a><a href="cheat-sheet.html">Cheat sheet</a><a href="labs.html">Labs</a><a href="resources.html">Resources</a></nav>
+<button class="theme-toggle" type="button" aria-label="Toggle theme">☾</button>
+</div></header>
+<main class="wrap">
+<h1>Study Plan</h1>
+<p>Default plan: <strong>4 weeks at 60–90 minutes a day</strong>. Use the 2-week plan if you already ship Claude agents in production, and the 8-week plan if the Agent SDK, MCP and Claude Code are new to you.</p>
+<h2>Week 0 — Baseline (day 1)</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task><span>Answer every question in <a href="practice/diagnostic.html">the diagnostic</a> without notes and record the score per domain in <a href="progress.html">the progress page</a>.</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Set up an API key, the Python or TypeScript SDK, and Claude Code.</span></label></li>
+</ul>
+<h2>Week 1 — D1 Agentic Architecture (27%)</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task><span>Read <a href="domains/d1-agentic-architecture.html">D1 notes</a></span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Read Anthropic's "Building effective agents" (see <a href="resources.html">resources</a>)</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Lab 1: hand-written agent loop driven by <code>stop_reason</code></span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Lab 2: orchestrator plus two subagents with explicit handoff</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Flashcards for D1 every day</span></label></li>
+</ul>
+<h2>Week 2 — D2 Tools &amp; MCP (18%) + D4 Prompting &amp; Structured Output (20%)</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task><span>Read the D2 and D4 notes</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Lab 3: build a small MCP server (one tool, one resource) and connect it to Claude Code</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Lab 4: structured extraction with a forced tool call, schema validation and a retry loop</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Rewrite three weak tool descriptions from your own projects</span></label></li>
+</ul>
+<h2>Week 3 — D3 Claude Code (20%) + D5 Context &amp; Reliability (15%)</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task><span>Read the D3 and D5 notes</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Lab 5: project <code>CLAUDE.md</code>, a path-scoped rule, a Skill, a hook, and a headless <code>claude -p</code> run in CI</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Lab 6: prompt caching, then measure <code>cache_read_input_tokens</code></span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Practise designing a "case facts" block and a human-handoff summary</span></label></li>
+</ul>
+<h2>Week 4 — Consolidate and mock</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task><span>Re-take the practice questions and compare with week 0</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Take at least one full timed mock (60 questions in 120 minutes, about 2 minutes each)</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Re-read the notes for any domain scoring under 80%</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Night before: <a href="cheat-sheet.html">the cheat sheet</a> only</span></label></li>
+</ul>
+<h2>Variants</h2>
+<ul>
+<li><strong>2 weeks:</strong> Days 1–4 D1, days 5–7 D2 and D4, days 8–10 D3 and D5, days 11–14 mocks and review.</li>
+<li><strong>8 weeks:</strong> Spend two weeks per week above and do every lab twice, the second time in the other SDK language.</li>
+</ul>
+<h2>Exam-day technique</h2>
+<ul>
+<li>Read the <strong>scenario constraints</strong> first: latency, cost, compliance, human review, and scale. Most distractors are "technically works" answers that break one of them.</li>
+<li>Prefer the <strong>simplest architecture that meets the requirement</strong>, such as a single agent or a workflow before multi-agent.</li>
+<li>Prefer <strong>deterministic enforcement</strong> (hooks, schemas, permissions, code) over "add an instruction to the prompt" when the scenario says something <em>must</em> happen.</li>
+<li>For multiple-response items, select exactly the number of answers the question asks for.</li>
+</ul>
+</main>
+<footer class="site-footer">Personal study materials for the Claude Certified Architect – Foundations (CCAR‑F) exam. Not affiliated with or endorsed by Anthropic. Practice questions are original, not real exam items.</footer>
+
+</body>
+</html>

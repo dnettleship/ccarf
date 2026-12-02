@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Progress · CCAR-F</title>
+<meta name="description" content="Progress · CCAR-F">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/site.js"></script>
+</head>
+<body data-page="progress">
+<header class="site-header"><div class="bar">
+<a class="brand" href="index.html">CCAR<span>‑F</span> Study</a>
+<nav class="site-nav" aria-label="Main"><a href="index.html">Home</a><a href="study-plan.html">Study plan</a><a href="domains/d1-agentic-architecture.html">Notes</a><a href="practice/index.html">Practice</a><a href="practice/mock.html">Mock exam</a><a href="flashcards.html">Flashcards</a><a href="progress.html" aria-current="page">Progress</a><a href="cheat-sheet.html">Cheat sheet</a><a href="labs.html">Labs</a><a href="resources.html">Resources</a></nav>
+<button class="theme-toggle" type="button" aria-label="Toggle theme">☾</button>
+</div></header>
+<main class="wrap">
+<h1>Progress</h1>
+<p class="lead">Your scores are recorded automatically as you answer practice questions. Everything is stored in this browser only. Use <em>Export</em> to move it to another device.</p>
+<div class="facts"><div class="fact"><span>Target exam date</span><input type="date" id="exam-date" aria-label="Target exam date"><span id="countdown"></span></div></div>
+<h2>Accuracy by domain</h2><p class="small muted">Across every practice answer saved in this browser. Aim for 80% or more in each domain.</p><div class="dom-break" id="domain-bars"></div>
+<h2>Practice sets</h2><div id="set-table"></div>
+<h2>Mock exams</h2><div id="mock-history"></div>
+<h2>Weak spots &amp; notes</h2><p class="small muted">Saved automatically as you type.</p><textarea id="weak-notes" placeholder="e.g. Mixing up settings precedence; cache TTL options; when to use resources vs tools…"></textarea>
+<h2>Labs completed</h2>
+<ul>
+<li class="task"><label><input type="checkbox" data-task><span>Lab 1: agent loop</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Lab 2: orchestrator and subagents</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Lab 3: MCP server</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Lab 4: structured extraction</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Lab 5: Claude Code configuration</span></label></li>
+<li class="task"><label><input type="checkbox" data-task><span>Lab 6: prompt caching</span></label></li>
+</ul>
+<h2>Backup</h2>
+<div class="btn-row"><button class="btn" id="export-progress">Export progress (JSON)</button><label class="btn">Import progress<input type="file" id="import-progress" accept="application/json" hidden></label><button class="btn" id="reset-progress">Reset all progress</button></div>
+
+</main>
+<footer class="site-footer">Personal study materials for the Claude Certified Architect – Foundations (CCAR‑F) exam. Not affiliated with or endorsed by Anthropic. Practice questions are original, not real exam items.</footer>
+
+<script src="assets/links.js"></script><script src="assets/sets.js"></script><script src="assets/quiz.js"></script><script>CCARF.progress();</script>
+</body>
+</html>

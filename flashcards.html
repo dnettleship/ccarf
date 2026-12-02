@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flashcards · CCAR-F</title>
+<meta name="description" content="Flashcards · CCAR-F">
+<link rel="stylesheet" href="assets/style.css">
+<script src="assets/site.js"></script>
+</head>
+<body data-page="flashcards">
+<header class="site-header"><div class="bar">
+<a class="brand" href="index.html">CCAR<span>‑F</span> Study</a>
+<nav class="site-nav" aria-label="Main"><a href="index.html">Home</a><a href="study-plan.html">Study plan</a><a href="domains/d1-agentic-architecture.html">Notes</a><a href="practice/index.html">Practice</a><a href="practice/mock.html">Mock exam</a><a href="flashcards.html" aria-current="page">Flashcards</a><a href="progress.html">Progress</a><a href="cheat-sheet.html">Cheat sheet</a><a href="labs.html">Labs</a><a href="resources.html">Resources</a></nav>
+<button class="theme-toggle" type="button" aria-label="Toggle theme">☾</button>
+</div></header>
+<main class="wrap">
+<h1>Flashcards</h1>
+<p class="lead">41 quick-recall cards. Click or tap the card (or press Space) to flip it, and use the arrow keys to move. Mark each card <em>Got it</em> or <em>Again</em>. Cards marked <em>Again</em> come round more often. To use them in Anki, import <a href="flashcards/cards.csv">flashcards/cards.csv</a>.</p>
+<div class="btn-row"><label>Domain <select id="fc-domain"><option value="">All domains</option><option>D1</option><option>D2</option><option>D3</option><option>D4</option><option>D5</option></select></label>
+<button class="btn" id="fc-shuffle">Shuffle</button><span class="muted small" id="fc-count"></span></div>
+<div class="fc-stage"><div class="fc" id="fc" tabindex="0" role="button" aria-label="Flip card"><div class="fc-face front"><small id="fc-tag"></small><div id="fc-front"></div></div><div class="fc-face back"><small>Answer</small><div id="fc-back"></div></div></div></div>
+<div class="btn-row"><button class="btn" id="fc-prev">← Prev</button><button class="btn" id="fc-again">Again</button><button class="btn primary" id="fc-got">Got it</button><button class="btn" id="fc-next">Next →</button></div>
+<p class="small muted" id="fc-stats"></p>
+<script>
+(function(){
+var ALL = [{"front": "Workflow vs agent?", "back": "Workflow: LLM calls on predefined code paths. Agent: the LLM dynamically directs its own steps and tool use. Start simple.", "domain": "D1"}, {"front": "Five workflow patterns (Building effective agents)", "back": "Prompt chaining, routing, parallelisation (sectioning/voting), orchestrator-workers, evaluator-optimiser", "domain": "D1"}, {"front": "stop_reason values", "back": "end_turn, tool_use, max_tokens, stop_sequence, pause_turn, refusal", "domain": "D1"}, {"front": "What to do on stop_reason tool_use", "back": "Run every tool_use block, then send tool_result blocks (matching tool_use_id) in the next user message, first in its content", "domain": "D1"}, {"front": "Do subagents inherit the parent conversation?", "back": "No. Their prompt must contain the objective, constraints, relevant facts, scope and output format.", "domain": "D1"}, {"front": "When is multi-agent worth it?", "back": "Breadth-first, parallelisable work that needs separate contexts or tools. It costs many more tokens and is harder to debug.", "domain": "D1"}, {"front": "Required safety in any agent loop", "back": "Iteration/turn cap, token or cost budget, timeout", "domain": "D1"}, {"front": "How to enforce a 'must never' rule in an agent", "back": "Deterministically: hooks, permissions, or validation inside the tool, not just the prompt", "domain": "D1"}, {"front": "Most important part of a tool definition", "back": "The description: what it does, when to use it and when not to, parameter meanings and formats, what it returns", "domain": "D2"}, {"front": "tool_choice options", "back": "auto (default), any (must use some tool), tool (force a named tool), none", "domain": "D2"}, {"front": "How to report a tool failure", "back": "tool_result with is_error: true and an actionable message", "domain": "D2"}, {"front": "Four tool error categories", "back": "Transient (retry), validation (fix input), business rule (don't retry; explain or escalate), permission (route to approval)", "domain": "D2"}, {"front": "Three MCP server primitives and who controls them", "back": "Tools (model), Resources (application), Prompts (user)", "domain": "D2"}, {"front": "MCP transports", "back": "stdio (local) and Streamable HTTP (remote; replaced HTTP+SSE)", "domain": "D2"}, {"front": "Claude Code MCP scopes", "back": "local (you, this project), project (.mcp.json, shared), user (you, all projects)", "domain": "D2"}, {"front": "Skill vs MCP tool", "back": "Skill = packaged instructions and scripts loaded on demand (progressive disclosure). MCP tool = action or live data from an external system.", "domain": "D2"}, {"front": "CLAUDE.md levels", "back": "Managed policy > project (./CLAUDE.md) > user (~/.claude/CLAUDE.md); local via CLAUDE.local.md or imports", "domain": "D3"}, {"front": "Import another file into CLAUDE.md", "back": "@path/to/file", "domain": "D3"}, {"front": "Path-scoped instructions in Claude Code", "back": "Files in .claude/rules/*.md with paths: glob frontmatter", "domain": "D3"}, {"front": "Settings precedence", "back": "Managed > CLI args > .claude/settings.local.json > .claude/settings.json > ~/.claude/settings.json", "domain": "D3"}, {"front": "Permission modes", "back": "default, acceptEdits, plan, bypassPermissions", "domain": "D3"}, {"front": "Hook exit code that blocks an action", "back": "Exit code 2 (stderr is fed back to Claude)", "domain": "D3"}, {"front": "Main hook events", "back": "PreToolUse, PostToolUse, UserPromptSubmit, Notification, Stop, SubagentStop, PreCompact, SessionStart, SessionEnd", "domain": "D3"}, {"front": "SKILL.md required frontmatter", "back": "name and description", "domain": "D3"}, {"front": "Where custom subagents live", "back": "./.claude/agents/*.md (project) or ~/.claude/agents/ (user)", "domain": "D3"}, {"front": "Headless Claude Code", "back": "claude -p \"prompt\" --output-format json --max-turns N --allowedTools ...", "domain": "D3"}, {"front": "/compact vs /clear", "back": "/compact summarises the history; /clear resets the context entirely", "domain": "D3"}, {"front": "Do checkpoints replace git?", "back": "No. Bash-driven and external changes aren't tracked.", "domain": "D3"}, {"front": "Most reliable structured output", "back": "Structured outputs (constrained decoding) or a forced tool call with a schema, then validate in code with a retry loop", "domain": "D4"}, {"front": "Why make extraction fields nullable?", "back": "Required fields push the model to invent values when the source lacks them", "domain": "D4"}, {"front": "Where to put long documents in a prompt", "back": "At the top, with the query and instructions at the end. Ask for quotes first.", "domain": "D4"}, {"front": "Best lever for consistent format", "back": "3–5 diverse examples in <example> tags", "domain": "D4"}, {"front": "4D AI Fluency framework", "back": "Delegation, Description, Discernment, Diligence", "domain": "D4"}, {"front": "Lost in the middle", "back": "Facts in the middle of long contexts are used less reliably. Put key facts at the start or end.", "domain": "D5"}, {"front": "Case facts block", "back": "Verbatim, authoritative block of key facts (IDs, amounts, decisions), never re-summarised", "domain": "D5"}, {"front": "Prompt caching TTLs", "back": "5 minutes default (refreshed on hit); 1 hour optional at higher write cost", "domain": "D5"}, {"front": "Prompt cache order", "back": "tools → system → messages. A change invalidates everything after it.", "domain": "D5"}, {"front": "Cache usage fields", "back": "cache_creation_input_tokens, cache_read_input_tokens", "domain": "D5"}, {"front": "Max cache breakpoints", "back": "4", "domain": "D5"}, {"front": "Message Batches API", "back": "About 50% cheaper and asynchronous (within 24h). For non-urgent bulk work.", "domain": "D5"}, {"front": "Retryable API errors", "back": "429 rate limit, 529 overloaded, 5xx. Use exponential backoff with jitter. Don't retry 400s.", "domain": "D5"}], S = window.CCARF_STORE, marks = S.get('fc', {}), deck = [], i = 0;
+var el = document.getElementById('fc');
+function filt(){ var d = document.getElementById('fc-domain').value; deck = ALL.map(function(c,k){return k;}).filter(function(k){ return !d || ALL[k].domain === d; });
+  deck.sort(function(a,b){ return (marks[a]==='again'?0:marks[a]==='got'?2:1) - (marks[b]==='again'?0:marks[b]==='got'?2:1); }); i = 0; show(); }
+function show(){ el.classList.remove('flipped'); if(!deck.length) return; var c = ALL[deck[i]];
+  document.getElementById('fc-front').textContent = c.front; document.getElementById('fc-back').textContent = c.back;
+  document.getElementById('fc-tag').textContent = c.domain + (marks[deck[i]] ? ' · ' + (marks[deck[i]]==='got'?'got it':'again') : '');
+  document.getElementById('fc-count').textContent = 'Card ' + (i+1) + ' of ' + deck.length;
+  var g=0,a=0; Object.keys(marks).forEach(function(k){ if(marks[k]==='got')g++; else if(marks[k]==='again')a++; });
+  document.getElementById('fc-stats').textContent = g + ' marked got it · ' + a + ' marked again · ' + (ALL.length-g-a) + ' unseen';
+}
+function step(n){ if(!deck.length) return; i = (i + n + deck.length) % deck.length; show(); }
+function mark(v){ marks[deck[i]] = v; S.set('fc', marks); step(1); }
+el.addEventListener('click', function(){ el.classList.toggle('flipped'); });
+document.addEventListener('keydown', function(e){ if(e.target.tagName==='SELECT') return; if(e.key===' '||e.key==='Enter'){ e.preventDefault(); el.classList.toggle('flipped'); } if(e.key==='ArrowRight') step(1); if(e.key==='ArrowLeft') step(-1); });
+document.getElementById('fc-prev').onclick=function(){step(-1)}; document.getElementById('fc-next').onclick=function(){step(1)};
+document.getElementById('fc-got').onclick=function(){mark('got')}; document.getElementById('fc-again').onclick=function(){mark('again')};
+document.getElementById('fc-domain').onchange=filt;
+document.getElementById('fc-shuffle').onclick=function(){ for(var k=deck.length-1;k>0;k--){var j=Math.floor(Math.random()*(k+1));var t=deck[k];deck[k]=deck[j];deck[j]=t;} i=0; show(); };
+filt();
+})();
+</script>
+</main>
+<footer class="site-footer">Personal study materials for the Claude Certified Architect – Foundations (CCAR‑F) exam. Not affiliated with or endorsed by Anthropic. Practice questions are original, not real exam items.</footer>
+
+</body>
+</html>
