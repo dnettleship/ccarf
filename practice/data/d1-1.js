@@ -14,10 +14,10 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "A finance team processes supplier invoices in the same steps every time: extract the fields, check them against the purchase order, then send them to the right approver by amount. Which design fits best?",
    "options": [
-    "A multi-agent system with one subagent per step",
-    "A prompt chain (workflow) with programmatic checks between the steps",
-    "An autonomous agent with access to every finance tool",
-    "An evaluator–optimiser loop"
+    "A multi-agent system with one specialised subagent per step, coordinated by an orchestrator",
+    "A prompt chain (workflow) with programmatic checks between each step and the next",
+    "A single autonomous agent with all the finance tools, which decides the order of steps itself",
+    "An evaluator–optimiser loop where a reviewer model checks each routing decision"
    ],
    "answer": [
     1
@@ -45,10 +45,10 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "A support inbox receives billing, technical and legal requests. Each type needs a different system prompt and toolset, and cost matters. Which pattern fits?",
    "options": [
-    "Orchestrator–workers",
-    "Evaluator–optimiser",
-    "Routing: a cheap classifier (e.g. Haiku) sends each request to a specialised handler",
-    "Parallel voting"
+    "Orchestrator–workers: a lead model decides which specialist workers each request needs",
+    "Evaluator–optimiser: a reviewer checks each reply against the right policy and asks for revisions",
+    "Routing: a cheap classifier sends each request to a specialised handler",
+    "Parallel voting: three models answer each request and the majority reply is sent"
    ],
    "answer": [
     2
@@ -77,10 +77,10 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "A moderation system must be more confident on borderline content before it auto-removes a post. Which pattern helps most?",
    "options": [
-    "Parallelisation (voting): run several independent judgements and act on agreement or a threshold",
-    "Prompt chaining",
-    "Routing",
-    "A single call with a higher <code>max_tokens</code>"
+    "Voting: run several independent judgements and remove only above an agreement threshold",
+    "Prompt chaining: first summarise the post, then judge the summary in a second call",
+    "Routing: send borderline posts to a dedicated handler with a stricter prompt",
+    "A single call with extended thinking and a higher max_tokens so it can reason at length"
    ],
    "answer": [
     0
@@ -88,9 +88,9 @@ window.CCARF_SETS["d1-1"] = {
    "explain": "Voting runs the same task several times to gain confidence, and the removal threshold can be tuned.",
    "fb": [
     "Several independent judgements with a threshold raise confidence on borderline cases.",
-    "Chaining breaks a task into steps. It doesn't add confidence on one decision.",
-    "Routing picks a handler. Each handler still makes a single judgement.",
-    "A longer output doesn't make a judgement more reliable."
+    "Chaining breaks a task into steps. Judging a summary doesn't add confidence to the decision, and can lose detail.",
+    "Routing picks a handler, but that handler still makes a single judgement.",
+    "Longer reasoning can help, but one judgement is still one judgement. Agreement across independent runs is what adds confidence."
    ],
    "links": [
     "agents",
@@ -139,10 +139,10 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "A response contains two <code>tool_use</code> blocks (<code>get_weather</code> and <code>get_calendar</code>). What should your loop do?",
    "options": [
-    "Run only the first tool and let Claude ask for the second one later",
-    "Run both and return both <code>tool_result</code> blocks, each with its matching <code>tool_use_id</code>, in a single user message",
-    "Send each <code>tool_result</code> in its own user message",
-    "Re-prompt Claude to request one tool at a time"
+    "Run the first tool, return its result, and let Claude ask for the second one on the next turn",
+    "Run both and return both <code>tool_result</code> blocks, matched by <code>tool_use_id</code>, in one user message",
+    "Run both, then send each <code>tool_result</code> in its own user message, in the order they were requested",
+    "Tell Claude in the system prompt to request one tool at a time, so the loop stays simple"
    ],
    "answer": [
     1
@@ -171,10 +171,10 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "The API rejects your request with an error saying some <code>tool_use</code> IDs have no matching <code>tool_result</code>. What is the most likely cause?",
    "options": [
-    "The previous assistant turn requested a tool whose result your code didn't include in the next user message",
-    "The tool's <code>input_schema</code> is invalid",
-    "<code>max_tokens</code> is too low",
-    "The system prompt is too long"
+    "A tool requested in the last assistant turn has no result in the next user message",
+    "One of the tools has an invalid <code>input_schema</code>, so Claude's calls to it can't be matched",
+    "max_tokens was hit mid-call, so the API discarded the matching <code>tool_result</code> blocks",
+    "The conversation is so long that older <code>tool_result</code> blocks have been dropped from the context"
    ],
    "answer": [
     0
@@ -183,8 +183,8 @@ window.CCARF_SETS["d1-1"] = {
    "fb": [
     "Each tool_use block must be answered by a tool_result with the same id in the very next user message.",
     "A bad schema fails when the tools are defined, with a different error.",
-    "max_tokens truncates output. It doesn't cause missing-result errors.",
-    "A long system prompt doesn't cause id-matching errors."
+    "max_tokens truncates Claude's output. It doesn't remove results your code sent.",
+    "The API doesn't silently drop blocks. A missing result means your code didn't send it."
    ],
    "links": [
     "tooldef",
@@ -202,20 +202,20 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "An agent sometimes stops halfway through a task. The loop ends whenever the assistant's text contains the word \"done\". What is the right fix?",
    "options": [
-    "Ask Claude never to say \"done\"",
-    "Raise the temperature",
-    "Decide whether to continue from <code>stop_reason</code>: keep going on <code>tool_use</code>, finish on <code>end_turn</code>, and handle the other values explicitly",
-    "Add more tools"
+    "Tell Claude in the system prompt never to say \"done\" until every step has been completed",
+    "Change the check to look for a more specific phrase, such as \"TASK COMPLETE\", on its own line",
+    "Decide from <code>stop_reason</code>: continue on <code>tool_use</code>, finish on <code>end_turn</code>, handle the rest",
+    "Add a <code>finish_task</code> tool and end the loop when Claude's text says it has called it"
    ],
    "answer": [
     2
    ],
-   "explain": "Use the structured <code>stop_reason</code> field, not text parsing, to control the loop.",
+   "explain": "Use the structured stop_reason field, not text parsing, to control the loop. A, B and D all still depend on what the text says.",
    "fb": [
     "Banning a word treats the symptom. Text parsing stays brittle.",
-    "Temperature doesn't fix control-flow bugs.",
+    "A more specific phrase is still text parsing. It's less brittle, but the structured signal is stop_reason.",
     "stop_reason is the structured signal for what to do next. Text content isn't.",
-    "More tools don't change how the loop decides to stop."
+    "Ending on what the text says is still text parsing. Ending when a finish tool is actually called could work, but stop_reason is the standard signal."
    ],
    "links": [
     "stop",
@@ -233,17 +233,17 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "You're using Anthropic's server-side web search tool, and a long research turn returns <code>stop_reason: &quot;pause_turn&quot;</code>. What should you do?",
    "options": [
-    "Treat it as an error and retry from scratch",
-    "Show the partial text to the user as the final answer",
-    "Switch to a client-side search tool",
-    "Send the assistant's response back as-is in a follow-up request so Claude can continue"
+    "Treat it as a rate-limit error and retry the original request after a short backoff",
+    "Show the text so far as the final answer, because the search budget for the turn has run out",
+    "Switch to a client-side search tool, which doesn't pause on long turns",
+    "Send the response back as-is in a follow-up request so Claude can continue"
    ],
    "answer": [
     3
    ],
    "explain": "<code>pause_turn</code> means a long-running server-tool turn was paused. Pass the content back and Claude continues where it left off.",
    "fb": [
-    "pause_turn isn't an error, and restarting throws away the work done so far.",
+    "pause_turn isn't an error, and retrying from scratch throws away the work done so far.",
     "The turn isn't finished. Showing partial text as final is wrong.",
     "No need to switch tools. The server tool is working as designed.",
     "Sending the paused response back lets Claude continue where it left off."
@@ -264,10 +264,10 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "An orchestrator delegates with the instruction \"Research competitor pricing as we discussed.\" The subagent returns generic, irrelevant information. What is the best fix?",
    "options": [
-    "Rewrite the delegation as a complete brief: which competitors, which products and regions, the time window, sources to prefer, and the output format",
-    "Use a bigger model for the subagent",
-    "Give the subagent more tools",
-    "Lower the temperature"
+    "Rewrite it as a self-contained brief: competitors, products, regions, time window, output format",
+    "Run the subagent on a larger model, which is better at inferring what the orchestrator meant",
+    "Give the subagent access to the orchestrator's tools, so it can find the earlier discussion itself",
+    "Lower the subagent's temperature so it sticks closely to the task instead of generalising"
    ],
    "answer": [
     0
@@ -276,7 +276,7 @@ window.CCARF_SETS["d1-1"] = {
    "fb": [
     "A self-contained brief gives the subagent everything it would otherwise have needed from the conversation it never saw.",
     "A bigger model still can't know what 'as we discussed' refers to.",
-    "More tools don't supply the missing context.",
+    "Tools don't give the subagent the orchestrator's conversation. The brief has to carry that context.",
     "Temperature doesn't add information."
    ],
    "links": [
@@ -296,10 +296,10 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "A multi-agent research system costs far too much. Most user questions are simple fact lookups, but the orchestrator always starts 5–10 subagents. What should change?",
    "options": [
-    "Remove the orchestrator",
-    "Tell the orchestrator to scale effort to query complexity: answer simple lookups directly or with one agent, and fan out only for broad research",
-    "Switch all agents to Opus",
-    "Disable parallel tool calls"
+    "Remove the orchestrator and let one agent with all the tools answer every question",
+    "Have the orchestrator scale effort: answer simple lookups directly; fan out for broad research",
+    "Switch every subagent to Opus so each one finishes in fewer steps",
+    "Disable parallel tool calls so the subagents run one after another and can stop early"
    ],
    "answer": [
     1
@@ -308,7 +308,7 @@ window.CCARF_SETS["d1-1"] = {
    "fb": [
     "Removing the orchestrator loses the ability to fan out when it's actually needed.",
     "Scaling effort to complexity, with explicit rules in the orchestrator prompt, matches cost to need.",
-    "Opus everywhere raises cost further.",
+    "Opus everywhere raises the per-token cost and doesn't stop the unnecessary fan-out.",
     "Parallelism isn't what makes it expensive. Unnecessary fan-out is."
    ],
    "links": [
@@ -327,10 +327,10 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "When is an orchestrator-plus-subagents design most justified? (Choose 2)",
    "options": [
-    "Breadth-first work that can run in parallel, such as surveying many independent sources",
-    "A tightly coupled edit to a single file where each step depends on the previous one",
+    "Breadth-first work that can run in parallel, such as surveying many sources",
+    "A tightly coupled change to one file, split so each subagent handles one function",
     "Subtasks that need isolated contexts or different tool permissions",
-    "When minimising token cost is the top priority"
+    "When keeping token cost low matters most, since each subagent has a smaller context"
    ],
    "answer": [
     0,
@@ -359,20 +359,20 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "A customer-service agent needs escalation rules. Which set of triggers is best?",
    "options": [
-    "Escalate any time the customer uses a negative word",
-    "Never escalate; the agent should always solve the issue",
-    "Escalate when the customer explicitly asks for a human, when an action exceeds a policy limit, or after repeated failures or low confidence",
-    "Escalate at random to sample quality"
+    "Escalate when sentiment analysis flags the customer as frustrated or uses negative words",
+    "Escalate only when the agent has tried every available tool and still can't resolve the issue",
+    "Escalate on an explicit request for a human, a policy-limit breach, or repeated failure",
+    "Escalate a random 5% of conversations, plus any that run longer than 20 turns"
    ],
    "answer": [
     2
    ],
-   "explain": "These are clear, policy-based triggers. A floods the human queue, and B is unsafe.",
+   "explain": "Explicit requests, policy limits and repeated failure are clear, auditable triggers. A floods the human queue, B ignores customers who ask for a person, and D isn't really an escalation policy.",
    "fb": [
-    "Keyword triggers flood humans with false alarms.",
-    "Never escalating is unsafe for policy breaches or explicit requests for a human.",
+    "Sentiment and keyword triggers flood humans with false alarms and miss calm customers who need a human.",
+    "Exhausting every tool first ignores explicit requests for a human and policy limits, and frustrates customers.",
     "Explicit requests, policy limits, and repeated failure or low confidence are clear, auditable triggers.",
-    "Random escalation is quality sampling, not an escalation policy."
+    "Random sampling is quality review, and turn count is a weak proxy. Neither is an escalation policy."
    ],
    "links": [
     "ex_csagent",
@@ -390,10 +390,10 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "Human agents complain that escalated cases take too long because they have to read the full transcript. What should the agent hand over?",
    "options": [
-    "The full raw transcript, highlighted",
-    "A one-line summary",
-    "Only the customer's last message",
-    "A structured handoff: case facts (IDs, amounts), the goal, actions taken and their results, the open question, and a recommended next step"
+    "The full transcript, with the agent's key messages highlighted",
+    "A short paragraph summarising the conversation in the agent's own words",
+    "The customer's last few messages, so the human sees the current issue",
+    "Case facts, goal, actions taken, open question and a recommended next step"
    ],
    "answer": [
     3
@@ -401,7 +401,7 @@ window.CCARF_SETS["d1-1"] = {
    "explain": "A human should be able to act on the handoff without reading the transcript.",
    "fb": [
     "Raw transcripts make the human do the summarising, which is the problem you're trying to fix.",
-    "One line drops the facts and history the human needs.",
+    "A free-text summary tends to drop exact IDs, amounts and what was already tried.",
     "The last message lacks the context of what was tried.",
     "A structured handoff lets the human act straight away."
    ],
@@ -422,9 +422,9 @@ window.CCARF_SETS["d1-1"] = {
    "stem": "A team wants an autonomous coding agent that edits files, runs shell commands, compacts its context and supports hooks. They don't want to write the loop or the tool plumbing. What should they use?",
    "options": [
     "The Claude Agent SDK",
-    "The raw Messages API with a hand-written loop",
+    "The Messages API with your own loop",
     "The Message Batches API",
-    "A single prompt with extended thinking"
+    "One prompt with extended thinking"
    ],
    "answer": [
     0
@@ -452,20 +452,20 @@ window.CCARF_SETS["d1-1"] = {
    "scenario": null,
    "stem": "Two subagents running in parallel both edit <code>config.yaml</code>, and their changes overwrite each other. What is the best fix?",
    "options": [
-    "Ask them to be careful",
-    "Let them read in parallel, but serialise writes through one owner (the orchestrator or a single writer agent)",
-    "Add a retry loop",
-    "Raise the context window"
+    "Add a rule to each subagent's prompt to re-read the file just before saving",
+    "Let them read in parallel, but route all writes through one owner",
+    "Add a retry loop that re-applies a subagent's change if the file has changed",
+    "Merge both subagents' outputs with a diff tool once both have finished"
    ],
    "answer": [
     1
    ],
    "explain": "Avoid uncoordinated concurrent writes to shared state.",
    "fb": [
-    "Asking models to coordinate is unreliable for shared state.",
+    "Re-reading narrows the window but doesn't remove the race. Prompts can't coordinate shared state reliably.",
     "Parallel reads with a single serialised writer avoid lost updates.",
-    "Retries don't stop overwrites. They can cause more of them.",
-    "Context size doesn't affect concurrent write conflicts."
+    "Retries can still overwrite each other and may cause more conflicts.",
+    "Merging after the fact can work for text, but conflicting edits still need an owner to decide. A single writer avoids the conflict."
    ],
    "links": [
     "multiagent",

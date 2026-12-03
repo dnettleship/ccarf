@@ -14,10 +14,10 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "Your service hits rate limits at peak. In which dimensions are API rate limits typically measured?",
    "options": [
-    "Only requests per day",
+    "Requests per day, reset at midnight UTC",
     "Requests per minute, plus input and output tokens per minute",
-    "Characters per second",
-    "There are no rate limits"
+    "Concurrent connections per key, plus total tokens processed per hour",
+    "Monthly spend only, set by your usage tier"
    ],
    "answer": [
     1
@@ -26,8 +26,8 @@ window.CCARF_SETS["d5-3"] = {
    "fb": [
     "Daily request counts aren't the main dimension.",
     "Limits are measured in requests per minute plus input and output tokens per minute.",
-    "Characters aren't a limit unit.",
-    "Rate limits definitely exist, and they rise with usage tier."
+    "Limits aren't measured in connections or hourly tokens.",
+    "Tiers set spend limits too, but rate limits are per-minute requests and tokens."
    ],
    "links": [
     "ratelimits"
@@ -44,19 +44,19 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "During a provider-side overload, your premium feature still needs to answer. What is a sensible resilience pattern?",
    "options": [
-    "Return HTTP 500 to users",
-    "Retry forever",
-    "Disable the feature permanently",
-    "After bounded retries, fall back to an alternative model or degraded mode, and queue anything that can wait"
+    "Return a friendly error and ask the user to try again later",
+    "Retry with backoff indefinitely until the provider recovers",
+    "Switch the feature off until the provider's status page is green",
+    "After bounded retries, fall back to another model or degraded mode"
    ],
    "answer": [
     3
    ],
    "explain": "",
    "fb": [
-    "Raw 500s are poor resilience.",
-    "Infinite retries pile onto the overload.",
-    "Permanent disablement overreacts to a temporary event.",
+    "A friendly error is still no answer for a premium feature.",
+    "Indefinite retries pile onto the overload and hang users.",
+    "Turning the feature off is an overreaction to a temporary event.",
     "Bounded retries, then a fallback model, degraded mode or queue keeps things working."
    ],
    "links": [
@@ -75,10 +75,10 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "How should you configure the official SDK client for a latency-sensitive endpoint?",
    "options": [
-    "Set an explicit request timeout and a sensible <code>max_retries</code>, based on your latency budget",
-    "Leave everything at defaults and hope",
-    "Set the timeout to 24 hours",
-    "Set <code>max_retries</code> to 1000"
+    "An explicit timeout and <code>max_retries</code> set from your latency budget",
+    "The SDK defaults, which are tuned for typical interactive use",
+    "A long timeout so that slow responses still complete",
+    "A high <code>max_retries</code> so transient errors never reach users"
    ],
    "answer": [
     0
@@ -86,9 +86,9 @@ window.CCARF_SETS["d5-3"] = {
    "explain": "",
    "fb": [
     "An explicit timeout and a sensible max_retries match your latency budget.",
-    "Defaults may not fit a latency-sensitive path.",
-    "A 24-hour timeout makes users wait forever.",
-    "1000 retries means effectively infinite latency."
+    "Defaults allow long timeouts and several retries, which may blow a tight latency budget.",
+    "A long timeout makes users wait far beyond the budget.",
+    "Many retries means long latency for the user."
    ],
    "links": [
     "errors",
@@ -106,20 +106,20 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "A user reports a bad response from last Tuesday, and you need to investigate it with Anthropic support. What should you have logged?",
    "options": [
-    "Nothing",
-    "Only the user ID",
-    "The <code>request-id</code> from each API response, along with your own trace ID, the model, <code>stop_reason</code> and usage",
-    "The full API key"
+    "The user ID and timestamp, so you can find the conversation",
+    "The full prompt and response text for every request, indefinitely",
+    "Each response's <code>request-id</code>, plus your trace ID, model and usage",
+    "The full request headers, so support can reproduce the call"
    ],
    "answer": [
     2
    ],
    "explain": "",
    "fb": [
-    "Without logs you can't investigate.",
-    "A user id alone can't locate the request.",
+    "A user ID and time can't identify the specific API call for support.",
+    "Full text helps you, but support needs the request-id, and indefinite retention has privacy costs.",
     "The request-id plus your trace, model, stop_reason and usage lets support find the call.",
-    "Never log API keys."
+    "Request headers include your API key. Never log it."
    ],
    "links": [
     "errors"
@@ -136,18 +136,18 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "The LLM provider has an outage, and your support bot can't answer. What is the best degraded behaviour?",
    "options": [
-    "Show a stack trace",
-    "Pretend to answer with canned guesses",
-    "Loop retries until it recovers",
-    "Tell the user, and create a ticket in the human queue with the conversation so far"
+    "Show the error details so users know it's a provider problem",
+    "Answer from a library of canned responses for common questions",
+    "Keep retrying in the background while the user waits",
+    "Tell the user, and open a human-queue ticket with the conversation"
    ],
    "answer": [
     3
    ],
    "explain": "",
    "fb": [
-    "Stack traces leak internals and don't help the user.",
-    "Canned guesses mislead customers.",
+    "Error details leak internals and don't help the user.",
+    "Canned answers can mislead customers when they don't fit.",
     "Retry loops during an outage hang the user.",
     "Tell the user and hand off to the human queue with context."
    ],
@@ -166,10 +166,10 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "One downstream tool fails on every call for ten minutes, and agents keep hammering it. Which pattern helps?",
    "options": [
-    "A circuit breaker: after N failures, stop calling the tool for a cool-down period and return a clear \"temporarily unavailable\" error",
-    "More parallel calls",
-    "Remove error handling",
-    "Use a bigger model"
+    "A circuit breaker that pauses calls after N failures",
+    "Exponential backoff on each call, applied per agent",
+    "A fallback tool that returns cached results if any exist",
+    "A larger timeout so slow calls have time to succeed"
    ],
    "answer": [
     0
@@ -177,9 +177,9 @@ window.CCARF_SETS["d5-3"] = {
    "explain": "",
    "fb": [
     "A circuit breaker stops hammering a failing dependency and fails fast with a clear message.",
-    "More calls make the outage worse.",
-    "Removing error handling hides failures.",
-    "Model choice doesn't fix a downstream outage."
+    "Per-agent backoff still lets many agents keep calling a dead service.",
+    "Cached results may help some reads, but agents still keep hammering the tool.",
+    "The tool is failing, not slow. Longer timeouts tie up agents."
    ],
    "links": [
     "writingtools"
@@ -196,20 +196,20 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "An agent drafts customer refunds. Before any refund executes, what reliability layer should exist?",
    "options": [
-    "None. Trust the model.",
-    "A post-hoc monthly audit only",
-    "Output validation and guardrails in code (amount limits, account checks, policy rules) before the side effect happens",
-    "A prompt asking for honesty"
+    "A second model call that reviews each refund before it executes",
+    "A monthly audit of all refunds, with clawback for errors",
+    "Validation in code (limits, account checks, policy) before execution",
+    "A system prompt instruction to double-check amounts before refunding"
    ],
    "answer": [
     2
    ],
    "explain": "",
    "fb": [
-    "Trusting the model blindly invites costly mistakes.",
+    "A reviewer model helps, but it's still probabilistic. Hard checks belong in code.",
     "A monthly audit is too late to stop a bad refund.",
     "Deterministic checks before the side effect catch bad actions.",
-    "Honesty prompts aren't controls."
+    "Prompt instructions aren't controls."
    ],
    "links": [
     "sdkhooks",
@@ -227,10 +227,10 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "You submitted 10,000 requests in a message batch. How do you match each result to its input?",
    "options": [
-    "By position, since results always come back in order",
-    "By the <code>custom_id</code> you set on each request, because results aren't guaranteed to be in order",
-    "By timestamp",
-    "By the response length"
+    "By position; results come back in submission order",
+    "By the <code>custom_id</code> you set on each request",
+    "By the <code>id</code> the API assigns to each request when submitted",
+    "By hashing each prompt and matching it to the result"
    ],
    "answer": [
     1
@@ -239,8 +239,8 @@ window.CCARF_SETS["d5-3"] = {
    "fb": [
     "Batch results can come back in any order.",
     "Match results by custom_id.",
-    "Timestamps don't identify requests.",
-    "Length is meaningless as an id."
+    "You set <code>custom_id</code> yourself for exactly this. Results are matched by it.",
+    "Hashing is fragile and unnecessary."
    ],
    "links": [
     "batch"
@@ -257,10 +257,10 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "Some requests in a large batch didn't finish before the batch's processing window ended. What happens, and what should you do?",
    "options": [
-    "They expire. Resubmit those requests in a new batch.",
-    "They run forever",
-    "They're silently dropped with no status",
-    "They're billed twice"
+    "They expire; resubmit them in a new batch",
+    "They keep running until they finish, however long that takes",
+    "They're retried automatically in the next window",
+    "They fail the whole batch, so all results must be resubmitted"
    ],
    "answer": [
     0
@@ -269,8 +269,8 @@ window.CCARF_SETS["d5-3"] = {
    "fb": [
     "Unfinished requests expire. Check each result type and resubmit the expired ones.",
     "Batches have a bounded window.",
-    "Each result has an explicit status.",
-    "Expired requests aren't billed twice."
+    "Nothing is retried automatically.",
+    "Only the unfinished requests expire. The rest have results."
    ],
    "links": [
     "batch"
@@ -287,10 +287,10 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "Monthly API spend jumped unexpectedly. Which controls help prevent and detect this? (Choose 2)",
    "options": [
-    "Track the <code>usage</code> tokens per feature and set spend alerts or limits",
-    "Remove all logging",
-    "Set appropriate <code>max_tokens</code> caps and iteration limits on agents",
-    "Always use the largest model"
+    "Track usage tokens per feature and set spend alerts",
+    "Switch every feature to the cheapest model by default",
+    "Set <code>max_tokens</code> caps and iteration limits on agents",
+    "Turn off prompt caching, which can hide real usage"
    ],
    "answer": [
     0,
@@ -299,9 +299,9 @@ window.CCARF_SETS["d5-3"] = {
    "explain": "",
    "fb": [
     "Usage tracking plus spend alerts or limits detect spikes early.",
-    "Removing logs makes cost blind.",
+    "Downgrading everything hurts quality and doesn't detect spikes.",
     "max_tokens and iteration caps bound the worst case.",
-    "The largest model everywhere drives cost up."
+    "Caching reduces cost. Usage still reports cached tokens."
    ],
    "links": [
     "api_overview",
@@ -319,19 +319,19 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "Claude sometimes passes a negative <code>quantity</code> to <code>create_order</code>. Where must this be caught?",
    "options": [
-    "Only in the prompt",
-    "Nowhere. The database will cope.",
-    "In the system prompt in capital letters",
-    "In the tool itself: validate the inputs on the server side before executing, and return an actionable <code>is_error</code> if they're invalid"
+    "In the tool's description, stating that quantity must be positive",
+    "In the database, with a check constraint on the column",
+    "In the JSON schema, with <code>minimum: 1</code> and nothing else",
+    "In the tool: validate before executing and return <code>is_error</code>"
    ],
    "answer": [
     3
    ],
    "explain": "Never trust tool inputs from the model without validation.",
    "fb": [
-    "Prompts don't validate inputs.",
-    "Databases may accept bad values silently.",
-    "Capital letters still aren't validation.",
+    "A description guides but doesn't validate.",
+    "A constraint is a good backstop, but the tool should reject early with a message Claude can act on.",
+    "A schema minimum helps where enforced, but the tool must still validate on the server.",
     "Validate on the server inside the tool, and return an actionable is_error."
    ],
    "links": [
@@ -350,20 +350,20 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "How should you test an agent whose behaviour is non-deterministic?",
    "options": [
-    "Run each scenario once and ship",
-    "An evaluation suite run with multiple trials per scenario, tracking success rate (and variance) over time",
-    "Test only in production",
-    "Make it deterministic by turning off tools"
+    "Fix the random seed so each scenario gives the same output",
+    "Run several trials per scenario and track the success rate",
+    "Set temperature to 0 and test each scenario once",
+    "Replace tool calls with fixed mocks so runs are repeatable"
    ],
    "answer": [
     1
    ],
    "explain": "",
    "fb": [
-    "Single runs hide flakiness.",
+    "The API has no seed parameter, and fixed output would hide real variance.",
     "Multiple trials per scenario, with success rate tracked over time, give a real picture.",
-    "Production-only testing exposes users to failures.",
-    "Removing tools changes what you're testing."
+    "Temperature 0 doesn't make an agent fully deterministic.",
+    "Mocks help unit tests, but change what you're evaluating."
    ],
    "links": [
     "evals",
@@ -382,9 +382,9 @@ window.CCARF_SETS["d5-3"] = {
    "stem": "Which practices make tool calls safe to retry? (Choose 2)",
    "options": [
     "Idempotency keys passed to downstream APIs",
-    "Retrying side-effecting calls blindly without checks",
-    "Check-before-create (e.g. look for an existing ticket with the same external reference before creating a new one)",
-    "Random delays only"
+    "Retrying only when the error message says \"timeout\"",
+    "Check-before-create, e.g. look up an existing ticket first",
+    "Random jitter between retries"
    ],
    "answer": [
     0,
@@ -393,9 +393,9 @@ window.CCARF_SETS["d5-3"] = {
    "explain": "",
    "fb": [
     "Idempotency keys make retries safe.",
-    "Blind retries cause duplicates.",
+    "A timeout doesn't tell you whether the action happened.",
     "Check-before-create avoids duplicate records.",
-    "Random delays don't prevent duplicates."
+    "Jitter spreads load but doesn't prevent duplicates."
    ],
    "links": [
     "writingtools"
@@ -412,10 +412,10 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "A streaming response starts with HTTP 200, then an <code>overloaded_error</code> event arrives partway through. What should your client do?",
    "options": [
-    "Assume success because the status was 200",
-    "Display half an answer as final",
-    "Crash",
-    "Handle error events in the stream as well as the HTTP status, and retry or recover appropriately"
+    "Treat it as success, since the status code was 200",
+    "Show the partial text and mark it as complete",
+    "Treat it like a dropped connection and do nothing",
+    "Handle error events in the stream, then retry"
    ],
    "answer": [
     3
@@ -424,7 +424,7 @@ window.CCARF_SETS["d5-3"] = {
    "fb": [
     "A 200 at the start doesn't mean the stream completed successfully.",
     "A half answer presented as final misleads users.",
-    "Crashing is poor handling.",
+    "Ignoring it leaves the user with a half answer.",
     "Handle error events inside the stream as well as the HTTP status."
    ],
    "links": [
@@ -443,20 +443,20 @@ window.CCARF_SETS["d5-3"] = {
    "scenario": null,
    "stem": "A six-hour data-migration agent crashes at hour five. What design would have avoided redoing everything?",
    "options": [
-    "Nothing can help",
-    "A bigger context window",
-    "External checkpoints of progress and state (a progress file or database, completed-item markers) so a new run can resume where it stopped",
-    "Running it at temperature 0"
+    "Run it in one long session with a bigger context window",
+    "Run it at lower temperature so it's less likely to fail",
+    "External checkpoints of progress, so a new run can resume",
+    "Split it into six one-hour agents running in parallel"
    ],
    "answer": [
     2
    ],
    "explain": "",
    "fb": [
-    "Checkpointing state makes recovery possible.",
+    "Context doesn't survive a crash.",
     "Context size doesn't survive a crash.",
     "External checkpoints let a new run resume where the last one stopped.",
-    "Temperature has nothing to do with crash recovery."
+    "Parallel parts may not be independent, and any one can still crash without checkpoints."
    ],
    "links": [
     "harness",

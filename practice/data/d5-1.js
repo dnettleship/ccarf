@@ -14,20 +14,20 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "A 150k-token prompt contains a critical refund policy halfway through, and Claude often ignores it. What is the best fix?",
    "options": [
-    "Raise <code>max_tokens</code>",
-    "Move the policy to the start of the prompt (or repeat the key constraint near the question)",
-    "Lower the temperature",
-    "Add more documents"
+    "Mark the policy as <code>IMPORTANT</code> in capitals where it currently sits",
+    "Move the policy to the start, or repeat it near the question",
+    "Split the documents across two requests so each prompt is shorter",
+    "Ask Claude to read the whole prompt carefully before it answers"
    ],
    "answer": [
     1
    ],
    "explain": "Information in the middle of a long context is used less reliably (\"lost in the middle\").",
    "fb": [
-    "Output length doesn't change where attention goes in the input.",
+    "Emphasis helps a little, but doesn't fix the policy's position in the middle.",
     "Facts placed at the start, or repeated near the question, are used more reliably.",
-    "Temperature doesn't fix lost-in-the-middle.",
-    "More documents push the policy further into the middle."
+    "Splitting may separate the policy from the documents it applies to.",
+    "A general instruction doesn't change where attention goes."
    ],
    "links": [
     "pb_long",
@@ -45,10 +45,10 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "In 50-turn support conversations, order numbers and agreed amounts drift because the history is repeatedly summarised. What should you do?",
    "options": [
-    "Keep a structured case-facts block (IDs, amounts, decisions) that is carried verbatim and updated explicitly, outside the summarised history",
-    "Summarise more often",
-    "Use a smaller model",
-    "Delete old turns without summarising"
+    "Keep a case-facts block (IDs, amounts) outside the summarised history",
+    "Summarise more often, so each summary covers fewer turns",
+    "Ask the summariser to preserve all numbers exactly as written",
+    "Drop turns older than 20 without summarising, to avoid paraphrase"
    ],
    "answer": [
     0
@@ -57,8 +57,8 @@ window.CCARF_SETS["d5-1"] = {
    "fb": [
     "A verbatim, explicitly updated facts block keeps exact values intact across long conversations.",
     "Summarising more often compounds the drift.",
-    "A smaller model doesn't fix information loss.",
-    "Deleting turns without keeping the facts loses them entirely."
+    "Telling the summariser helps, but repeated summarisation still loses or alters values over time.",
+    "Dropping old turns without keeping the facts loses them entirely."
    ],
    "links": [
     "ctxeng",
@@ -76,19 +76,19 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "A coding agent's context fills up with old, large file contents it has already used. What is the best technique?",
    "options": [
-    "Restart the task from scratch",
-    "Raise the temperature",
-    "Use a larger <code>max_tokens</code>",
-    "Clear or replace old tool results, keeping a reference (such as the file path) so the content can be fetched again if needed"
+    "Run <code>/compact</code> after every file read to summarise its contents",
+    "Start a fresh session for each file the agent needs to work on",
+    "Ask the agent to read only the first 200 lines of each file",
+    "Clear old tool results, keeping file paths so they can be re-read"
    ],
    "answer": [
     3
    ],
    "explain": "This is tool-result clearing combined with just-in-time retrieval.",
    "fb": [
-    "Restarting loses all the progress.",
-    "Temperature doesn't free context.",
-    "max_tokens is about output.",
+    "Compacting after every read is heavy-handed and summarises detail the agent may need.",
+    "Fresh sessions lose the task context.",
+    "Partial reads miss code the agent needs.",
     "Clear stale tool results but keep paths, so the content can be fetched again just in time."
    ],
    "links": [
@@ -107,20 +107,20 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "An agent works on a migration across several days and sessions. How should it keep track of progress?",
    "options": [
-    "Rely on the context window",
-    "Put everything into the system prompt",
-    "Write structured progress notes to an external file or the memory tool, and read them back at the start of each session",
-    "Re-run all prior steps each day"
+    "Resume the same session each day so the full context carries over",
+    "Update the system prompt each evening with the day's progress",
+    "Write progress notes to a file or the memory tool and read them back",
+    "Keep a git log of each step and have the agent re-run any it's unsure of"
    ],
    "answer": [
     2
    ],
    "explain": "External, structured memory survives across sessions.",
    "fb": [
-    "The context window doesn't survive between sessions.",
-    "The system prompt is static and gets bloated.",
+    "One session across days eventually fills up and gets compacted, losing detail.",
+    "Editing the system prompt by hand is manual, static and grows without bound.",
     "A structured progress file or the memory tool persists across sessions.",
-    "Re-running every step is wasteful and risky."
+    "Git history helps, but re-running steps is wasteful and risky. Explicit progress notes are clearer."
    ],
    "links": [
     "memtool",
@@ -141,8 +141,8 @@ window.CCARF_SETS["d5-1"] = {
    "options": [
     "<code>tools</code> → <code>system</code> → <code>messages</code>",
     "<code>messages</code> → <code>system</code> → <code>tools</code>",
-    "<code>system</code> → <code>messages</code> → <code>tools</code>",
-    "The order doesn't matter"
+    "<code>system</code> → <code>tools</code> → <code>messages</code>",
+    "<code>system</code> → <code>messages</code> → <code>tools</code>"
    ],
    "answer": [
     0
@@ -152,7 +152,7 @@ window.CCARF_SETS["d5-1"] = {
     "The cache prefix is built in the order tools, then system, then messages.",
     "That's reversed.",
     "Tools come before system.",
-    "Order matters, because the cache matches the prefix exactly."
+    "Tools come first, and messages last."
    ],
    "links": [
     "cache"
@@ -169,20 +169,20 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "<code>cache_read_input_tokens</code> is always 0. The code builds the tool list from a Python <code>set</code> on each request. What is the likely cause?",
    "options": [
-    "Caching only works with Opus",
-    "The TTL is too long",
-    "The tool order changes between requests, so the prefix differs. Use a stable, deterministic order.",
-    "You used too few breakpoints"
+    "Caching needs at least two breakpoints",
+    "The cache TTL expires between requests",
+    "The tool order changes between requests",
+    "Tool definitions can't be cached at all"
    ],
    "answer": [
     2
    ],
    "explain": "The cached prefix has to match exactly.",
    "fb": [
-    "Caching works across current models.",
-    "A longer TTL doesn't help if the prefix changes.",
+    "One breakpoint would hit if the prefix were stable.",
+    "Even rapid requests would miss, because the prefix differs.",
     "Set iteration order varies, so the tool block differs on each request. Sort it deterministically.",
-    "One breakpoint would hit if the prefix were stable."
+    "Tools are the first part of the cached prefix."
    ],
    "links": [
     "cache"
@@ -199,20 +199,20 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "Users send a request against the same large document about every 20 minutes, and the default cache keeps missing. What is the best fix?",
    "options": [
-    "Send a dummy request every minute",
+    "Send a keep-alive request every few minutes to refresh it",
     "Use the 1-hour cache TTL for that breakpoint",
-    "Remove the document",
-    "Use the Batch API"
+    "Add a second breakpoint after the document",
+    "Move the document from the system prompt to the user turn"
    ],
    "answer": [
     1
    ],
    "explain": "The default 5-minute TTL expires between requests. The 1-hour option costs more to write but gets hits here.",
    "fb": [
-    "Keep-alive pings waste money and are fragile.",
+    "Keep-alive pings cost money on every ping and are fragile.",
     "The 1-hour TTL covers 20-minute gaps.",
-    "Removing the document defeats the feature.",
-    "Batch is for async bulk work."
+    "More breakpoints don't extend the TTL.",
+    "Where it sits doesn't change the 5-minute expiry."
    ],
    "links": [
     "cache"
@@ -229,10 +229,10 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "A response's <code>usage</code> shows <code>cache_creation_input_tokens: 0</code> and <code>cache_read_input_tokens: 48000</code>. What does that mean?",
    "options": [
-    "The cache failed",
+    "The cache failed and the full prompt was billed",
     "48k tokens were written to the cache",
-    "Caching is disabled",
-    "48k tokens were served from the cache (a cache hit, billed at the much cheaper read rate)"
+    "The cache was hit for all 48k tokens",
+    "48k tokens were cached for the 1-hour TTL"
    ],
    "answer": [
     3
@@ -242,7 +242,7 @@ window.CCARF_SETS["d5-1"] = {
     "A high read count means it worked.",
     "Writes show up in cache_creation_input_tokens.",
     "Caching is clearly active.",
-    "48k tokens were served from cache at the cheaper read rate."
+    "A write would show in <code>cache_creation_input_tokens</code>."
    ],
    "links": [
     "cache",
@@ -260,10 +260,10 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "Each night you need to classify 50,000 support emails, and results are needed by morning. What is the most cost-effective approach?",
    "options": [
-    "The Message Batches API (about 50% cheaper, asynchronous, finishes within 24 hours), plus caching the shared prompt",
-    "50,000 streaming requests",
-    "Extended thinking on every request",
-    "Opus with real-time calls"
+    "The Message Batches API, plus caching the shared prompt",
+    "Streaming requests, so each finishes faster and uses less compute",
+    "Parallel real-time calls with Haiku and a high concurrency limit",
+    "A single long-context call that classifies all the emails at once"
    ],
    "answer": [
     0
@@ -272,8 +272,8 @@ window.CCARF_SETS["d5-1"] = {
    "fb": [
     "Batches are about half price, asynchronous and done within 24 hours, which fits nightly bulk work. Caching the prompt saves more.",
     "Streaming doesn't reduce cost.",
-    "Thinking adds cost.",
-    "Opus in real time is the priciest option."
+    "Haiku is cheap, but real-time calls cost twice the batch rate.",
+    "50,000 emails won't fit in one call, and outputs would be hard to map back."
    ],
    "links": [
     "batch",
@@ -292,20 +292,20 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "At peak times you see intermittent <code>529 overloaded</code> and <code>429</code> errors. What is the right handling?",
    "options": [
-    "Fail immediately and show an error to the user",
-    "Retry immediately in a tight loop",
-    "Retry with exponential backoff and jitter, respect <code>retry-after</code>, and fall back (to another model or a queue) if retries run out",
-    "Switch off the error logs"
+    "Fail fast and show a clear error, so users can try again later",
+    "Retry immediately up to 10 times, since the errors are transient",
+    "Exponential backoff with jitter, respect <code>retry-after</code>, then fall back",
+    "Retry once after a fixed 30-second delay, then fail the request"
    ],
    "answer": [
     2
    ],
    "explain": "These are transient errors, so back off and retry.",
    "fb": [
-    "Failing immediately turns transient blips into outages.",
-    "Tight retry loops make overload worse.",
+    "Failing fast turns transient blips into outages.",
+    "Immediate retries make overload worse.",
     "Exponential backoff with jitter, respecting retry-after, plus a fallback is the standard pattern.",
-    "Turning off logs hides the problem."
+    "A single fixed delay ignores retry-after and gives up too soon."
    ],
    "links": [
     "errors",
@@ -323,10 +323,10 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "Your service keeps retrying a request that returns <code>400 invalid_request_error</code>. What should change?",
    "options": [
-    "Retry more times",
-    "Don't retry. Log it, then fix the malformed request (e.g. the schema, roles or parameters).",
-    "Switch models",
-    "Add jitter"
+    "Retry with exponential backoff, in case it was transient",
+    "Don't retry; log it and fix the malformed request",
+    "Retry once on a different model, then give up",
+    "Add jitter so retries don't all arrive at once"
    ],
    "answer": [
     1
@@ -353,9 +353,9 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "Requests with a very large <code>max_tokens</code> sometimes fail with HTTP timeouts before the response arrives. What is the fix?",
    "options": [
-    "Lower the quality",
-    "Use the Batch API for an interactive feature",
-    "Remove tools",
+    "Raise the client's HTTP timeout to 30 minutes",
+    "Lower max_tokens and ask for a shorter answer",
+    "Move the feature to the Message Batches API",
     "Use streaming"
    ],
    "answer": [
@@ -363,9 +363,9 @@ window.CCARF_SETS["d5-1"] = {
    ],
    "explain": "Streaming keeps the connection active, and the SDKs recommend it for long outputs.",
    "fb": [
-    "Lower quality isn't a fix.",
-    "Batch doesn't suit interactive features.",
-    "Tools aren't the cause.",
+    "A longer timeout can work, but intermediaries may still drop an idle connection. Streaming keeps it active.",
+    "That changes the feature instead of fixing the transport.",
+    "Batch doesn't suit an interactive feature.",
     "Streaming keeps the connection alive for long outputs."
    ],
    "links": [
@@ -384,10 +384,10 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "A <code>charge_card</code> tool timed out, the agent retried, and the customer was charged twice. What prevents this?",
    "options": [
-    "Idempotency keys, so repeating the same logical charge has no extra effect",
-    "Removing retries entirely",
-    "A longer timeout only",
-    "Telling Claude not to retry in the prompt"
+    "Idempotency keys, so a repeated charge has no extra effect",
+    "Disable retries for <code>charge_card</code> and report any timeout as failed",
+    "Raise the tool's timeout to 60 seconds so it rarely times out",
+    "Tell Claude in the tool description never to retry a charge"
    ],
    "answer": [
     0
@@ -395,7 +395,7 @@ window.CCARF_SETS["d5-1"] = {
    "explain": "Tools with side effects must be safe to retry.",
    "fb": [
     "Idempotency keys make a repeated charge a no-op.",
-    "Removing retries loses resilience against transient errors.",
+    "Reporting a timeout as failed is wrong if the charge went through, and loses resilience.",
     "A longer timeout reduces but doesn't remove duplicates.",
     "Prompt instructions can't guarantee transactional safety."
    ],
@@ -414,10 +414,10 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "Which model-selection choices are sound? (Choose 2)",
    "options": [
-    "Opus for every subagent, regardless of task",
-    "Haiku for the hardest long-horizon reasoning",
-    "Haiku for high-volume, simple classification or routing",
-    "A stronger model (e.g. Opus) as orchestrator, with cheaper or faster models as workers on narrower tasks"
+    "Opus for every subagent, to keep quality consistent",
+    "Haiku for the hardest long-horizon reasoning tasks",
+    "Haiku for high-volume classification or routing",
+    "A strong orchestrator with cheaper, faster workers"
    ],
    "answer": [
     2,
@@ -447,10 +447,10 @@ window.CCARF_SETS["d5-1"] = {
    "scenario": null,
    "stem": "A support agent escalates to humans, who say they can't tell what has already been tried. Which handoff design fixes this?",
    "options": [
-    "Forward the entire raw transcript",
-    "A structured handoff: case facts, the customer's goal, actions taken with their results, the current blocker, options with a recommendation, and a confidence level",
-    "A sentiment score only",
-    "Ask the customer to explain the issue again"
+    "Forward the full transcript, with tool calls included",
+    "A summary paragraph written in the agent's own words",
+    "Facts, goal, actions and results, blocker, recommendation",
+    "A ticket with the category and the customer's sentiment"
    ],
    "answer": [
     1
@@ -458,9 +458,9 @@ window.CCARF_SETS["d5-1"] = {
    "explain": "",
    "fb": [
     "Raw transcripts make the human do the summarising.",
-    "A structured handoff lets the human act straight away.",
+    "A free-text summary tends to drop what was tried and the exact facts.",
     "A sentiment score alone has no actionable detail.",
-    "Making the customer repeat themselves is a poor experience."
+    "Category and sentiment don't say what was tried."
    ],
    "links": [
     "ex_csagent"

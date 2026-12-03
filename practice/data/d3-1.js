@@ -14,10 +14,10 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "You want Claude to use British spelling in code comments across all your projects, without affecting your teammates. Where does this instruction go?",
    "options": [
-    "<code>./CLAUDE.md</code> in each repo",
+    "<code>./CLAUDE.md</code> in each of your repos",
     "<code>~/.claude/CLAUDE.md</code>",
-    "<code>.claude/settings.json</code>",
-    "The enterprise managed policy"
+    "<code>~/.claude/settings.json</code>",
+    "<code>./CLAUDE.local.md</code> in each repo"
    ],
    "answer": [
     1
@@ -27,7 +27,7 @@ window.CCARF_SETS["d3-1"] = {
     "Project CLAUDE.md is shared, so teammates would inherit your preference.",
     "User memory, ~/.claude/CLAUDE.md, applies to all your projects and only to you.",
     "Settings hold configuration such as permissions and hooks, not writing preferences.",
-    "Managed policy is org-wide and set by IT."
+    "<code>CLAUDE.local.md</code> is personal, but per project. You'd have to add it to every repo."
    ],
    "links": [
     "cc_memory"
@@ -44,20 +44,20 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "In a monorepo, the frontend conventions should apply only when Claude works in <code>packages/frontend/</code>. Which option fits?",
    "options": [
-    "Put them in the root <code>CLAUDE.md</code>",
-    "Put them in <code>~/.claude/CLAUDE.md</code>",
-    "Put a <code>CLAUDE.md</code> in <code>packages/frontend/</code> (or a <code>.claude/rules/</code> file with a <code>paths:</code> glob)",
-    "A <code>Stop</code> hook"
+    "A \"Frontend\" section in the root <code>CLAUDE.md</code>",
+    "<code>CLAUDE.md</code> in <code>packages/frontend/</code>, or a rule with a <code>paths:</code> glob",
+    "<code>~/.claude/CLAUDE.md</code> on each frontend developer's machine",
+    "A <code>SessionStart</code> hook that adds them when the working directory matches"
    ],
    "answer": [
     2
    ],
    "explain": "Subdirectory CLAUDE.md files and path-scoped rules load only when they're relevant, which keeps unrelated context out.",
    "fb": [
-    "Root CLAUDE.md loads frontend rules even for backend work.",
+    "A section of the root CLAUDE.md still loads for backend work.",
     "User memory isn't repo-specific.",
-    "Subdirectory CLAUDE.md files and path-scoped rules load only when they're relevant.",
-    "A Stop hook runs at the end of a turn. It doesn't supply conventions."
+    "User memory isn't repo-specific and isn't shared with the team.",
+    "A hook is extra machinery, and Claude often works across directories within one session. Built-in path scoping handles this."
    ],
    "links": [
     "cc_memory"
@@ -74,9 +74,9 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "You want CLAUDE.md to include the team's existing <code>docs/conventions.md</code> without copying it. How?",
    "options": [
-    "Paste its contents in",
-    "Link to it in a markdown comment",
-    "Add it to <code>.mcp.json</code>",
+    "Paste its contents in, under a heading",
+    "Link to it: <code>[conventions](docs/conventions.md)</code>",
+    "Add it to <code>.claude/settings.json</code> under <code>context</code>",
     "Add the line <code>@docs/conventions.md</code>"
    ],
    "answer": [
@@ -85,8 +85,8 @@ window.CCARF_SETS["d3-1"] = {
    "explain": "<code>@path</code> imports another file into memory.",
    "fb": [
     "Pasting duplicates content that will drift out of date.",
-    "Markdown comments aren't imports.",
-    ".mcp.json configures MCP servers.",
+    "A markdown link is just text. It doesn't import the file.",
+    "There's no settings key for this. Imports go in CLAUDE.md.",
     "@path imports the file into memory."
    ],
    "links": [
@@ -104,10 +104,10 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "Prettier must run automatically after Claude edits any file. What is the best mechanism?",
    "options": [
-    "A <code>PostToolUse</code> hook matching <code>Edit|Write</code> that runs the formatter",
-    "An instruction in CLAUDE.md",
-    "A slash command",
-    "Plan Mode"
+    "A <code>PostToolUse</code> hook matching <code>Edit|Write</code> that runs Prettier",
+    "A CLAUDE.md rule: \"Run Prettier on every file you change\"",
+    "A <code>Stop</code> hook that runs Prettier on the whole repo after every turn",
+    "A <code>/format</code> slash command that the developer runs before committing"
    ],
    "answer": [
     0
@@ -116,8 +116,8 @@ window.CCARF_SETS["d3-1"] = {
    "fb": [
     "A PostToolUse hook on Edit|Write runs the formatter automatically every time.",
     "An instruction can be forgotten.",
-    "A slash command needs a human to run it.",
-    "Plan Mode doesn't run formatters."
+    "Formatting the whole repo each turn is slow and touches unrelated files. PostToolUse targets the edited file.",
+    "A slash command needs a human to run it."
    ],
    "links": [
     "cc_hooksguide",
@@ -135,10 +135,10 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "Claude must never read <code>.env</code>. What is the strongest control?",
    "options": [
-    "\"Please don't read .env\" in CLAUDE.md",
-    "A <code>permissions.deny</code> rule such as <code>Read(./.env)</code> (optionally backed by a <code>PreToolUse</code> hook)",
-    "Rename the file",
-    "Use <code>acceptEdits</code> mode"
+    "A CLAUDE.md rule: \"Never read <code>.env</code> or any file containing secrets\"",
+    "A <code>permissions.deny</code> rule such as <code>Read(./.env)</code>",
+    "Add <code>.env</code> to <code>.gitignore</code> so Claude Code skips it",
+    "A path-scoped rule file for <code>.env</code> that forbids reading it"
    ],
    "answer": [
     1
@@ -147,8 +147,8 @@ window.CCARF_SETS["d3-1"] = {
    "fb": [
     "Instructions aren't enforcement.",
     "A deny rule is enforced by the harness, optionally backed by a hook.",
-    "Renaming is obscurity, not control.",
-    "acceptEdits relaxes approvals. It doesn't add restrictions."
+    ".gitignore affects git, not Claude's Read permission.",
+    "A rule file is still guidance, not enforcement."
    ],
    "links": [
     "cc_iam",
@@ -166,10 +166,10 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "A <code>PreToolUse</code> hook script exits with code <strong>2</strong>. What happens?",
    "options": [
-    "The tool runs and a warning is logged",
-    "Claude Code crashes",
-    "The tool call is blocked, and the hook's stderr is passed back to Claude so it can adjust",
-    "The session is cleared"
+    "The tool runs, and the hook's output is shown as a warning",
+    "The whole turn is cancelled and Claude stops responding",
+    "The tool call is blocked and stderr is passed back to Claude",
+    "The user is asked to approve the tool call manually"
    ],
    "answer": [
     2
@@ -177,9 +177,9 @@ window.CCARF_SETS["d3-1"] = {
    "explain": "Exit code 2 is a blocking error for that event.",
    "fb": [
     "Exit 0 means proceed. Exit 2 means block.",
-    "Hooks don't crash Claude Code on exit 2.",
+    "Only the tool call is blocked. Claude gets the reason and can adjust.",
     "Exit 2 blocks the call and feeds stderr back to Claude.",
-    "No session clearing happens."
+    "Exit 2 blocks outright. Asking is a separate permission decision."
    ],
    "links": [
     "cc_hooks"
@@ -196,8 +196,8 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "The team's <code>.claude/settings.json</code> allows <code>Bash(npm run:*)</code>. Your <code>.claude/settings.local.json</code> denies <code>Bash(npm run deploy)</code>. What happens when Claude tries <code>npm run deploy</code>?",
    "options": [
-    "It runs, because the team allow rule is broader",
-    "Claude Code asks every time",
+    "It runs, because the team's shared allow rule covers it",
+    "Claude Code asks you, because the rules conflict",
     "It runs, because project settings beat local settings",
     "It's blocked, because deny rules take precedence"
    ],
@@ -229,8 +229,8 @@ window.CCARF_SETS["d3-1"] = {
    "options": [
     "<code>.claude/settings.local.json</code>",
     "<code>.claude/settings.json</code>",
-    "<code>CLAUDE.md</code>",
-    "<code>.mcp.json</code>"
+    "<code>~/.claude/CLAUDE.md</code>",
+    "<code>~/.claude/settings.json</code>, your user settings"
    ],
    "answer": [
     0
@@ -240,7 +240,7 @@ window.CCARF_SETS["d3-1"] = {
     "settings.local.json is personal and git-ignored.",
     "settings.json is shared with the team through git.",
     "CLAUDE.md is instructions, not settings.",
-    ".mcp.json is for MCP servers."
+    "User settings apply to every project and aren't specific to this repo."
    ],
    "links": [
     "cc_settings"
@@ -257,20 +257,20 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "You want a code-review subagent that can read the code but can't edit anything. How do you define it?",
    "options": [
-    "Add \"be read-only\" to CLAUDE.md",
-    "<code>.claude/agents/reviewer.md</code> with a clear <code>description</code> and <code>tools: Read, Grep, Glob</code>",
-    "A slash command with no arguments",
-    "Run Claude Code in Plan Mode forever"
+    "<code>.claude/agents/reviewer.md</code> with a prompt saying \"never edit files\"",
+    "<code>.claude/agents/reviewer.md</code> with <code>tools: Read, Grep, Glob</code>",
+    "A <code>/review</code> slash command that runs in Plan Mode",
+    "A Skill whose instructions say to read code but not edit it"
    ],
    "answer": [
     1
    ],
    "explain": "A subagent's <code>tools</code> field limits what it can do, and its <code>description</code> drives when Claude delegates to it.",
    "fb": [
-    "A CLAUDE.md note doesn't restrict tools.",
+    "A prompt instruction isn't a restriction. Without a tools list, the subagent inherits edit tools.",
     "A subagent with a tools allow-list physically can't edit, and its description drives delegation.",
-    "Slash commands aren't isolated agents.",
-    "Plan Mode for everything blocks all edits, not just reviews."
+    "A slash command runs in the main conversation, not as an isolated agent.",
+    "Skill instructions are guidance and don't restrict tools."
    ],
    "links": [
     "cc_sub"
@@ -287,20 +287,20 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "You created <code>.claude/skills/release-notes/SKILL.md</code>, but Claude never uses it. What is the most likely cause?",
    "options": [
-    "Skills only work in Plan Mode",
-    "The skill needs a hook to activate it",
-    "The frontmatter <code>description</code> is vague, so Claude can't tell when the skill applies",
-    "Skills must be written in JSON"
+    "Skills load only when invoked by name with a slash command",
+    "The skill needs a hook in <code>settings.json</code> to register it",
+    "The <code>description</code> is too vague for Claude to tell when it applies",
+    "The folder must be <code>.claude/skill/</code> (singular) to be picked up"
    ],
    "answer": [
     2
    ],
    "explain": "Claude decides whether to load a skill from its <code>name</code> and <code>description</code>. Say what it does and when to use it.",
    "fb": [
-    "Skills work in any mode.",
+    "Skills can be loaded automatically from their description, not only by name.",
     "Skills load from their description. No hook is needed.",
     "A vague description means Claude can't tell when the Skill applies.",
-    "SKILL.md is Markdown with YAML frontmatter."
+    "<code>.claude/skills/</code> is correct."
    ],
    "links": [
     "cc_skills",
@@ -318,19 +318,19 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "You're deep into one task and the context is nearly full, but you want to keep going on the same task. What should you do?",
    "options": [
-    "<code>/clear</code>",
-    "Start a new terminal",
-    "Lower <code>max_tokens</code>",
-    "<code>/compact</code>, optionally with instructions on what to keep"
+    "<code>/clear</code>, then paste a short summary of the task",
+    "Open a new session with <code>--continue</code>",
+    "Lower max_tokens so each reply uses less context",
+    "<code>/compact</code>, optionally saying what to keep"
    ],
    "answer": [
     3
    ],
    "explain": "<code>/compact</code> summarises the history and keeps the thread. <code>/clear</code> is for switching to an unrelated task.",
    "fb": [
-    "/clear loses the thread of the current task.",
-    "A new terminal starts from scratch.",
-    "max_tokens is about output, not context.",
+    "/clear plus a hand-written summary works, but /compact does it for you and keeps more of the thread.",
+    "--continue resumes the same full conversation, so the context is still full.",
+    "max_tokens is about output, not the context that's already full.",
     "/compact summarises the history and keeps working on the same task."
    ],
    "links": [
@@ -349,10 +349,10 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "Claude's last three edits went in the wrong direction. What is the quickest way to restore the files and the conversation to before them?",
    "options": [
-    "Press Esc twice (or run <code>/rewind</code>) and pick a checkpoint",
-    "<code>git reset --hard origin/main</code>",
-    "<code>/compact</code>",
-    "Restart Claude Code"
+    "Press Esc twice (or <code>/rewind</code>) and pick a checkpoint",
+    "<code>git checkout .</code> and restate the task in a new message",
+    "<code>/compact</code> with instructions to forget the last three edits",
+    "Ask Claude to undo its last three edits one by one"
    ],
    "answer": [
     0
@@ -360,9 +360,9 @@ window.CCARF_SETS["d3-1"] = {
    "explain": "Checkpoints restore code and/or conversation. Note that they don't track changes made through bash commands, so keep using git too.",
    "fb": [
     "Checkpoints (Esc Esc or /rewind) restore code and conversation quickly.",
-    "A hard reset also discards unrelated uncommitted work.",
-    "/compact summarises. It doesn't undo.",
-    "Restarting doesn't revert files."
+    "git checkout discards all uncommitted changes, including ones you wanted, and doesn't restore the conversation.",
+    "/compact summarises. It doesn't undo files.",
+    "Asking Claude to undo works but is slow and error-prone compared with a checkpoint."
    ],
    "links": [
     "cc_checkpoint"
@@ -379,20 +379,20 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "A nightly CI job should have Claude fix lint errors, and the pipeline parses the result. Which invocation fits?",
    "options": [
-    "Interactive <code>claude</code> with <code>bypassPermissions</code> on a shared server",
-    "<code>claude -p &quot;fix lint errors&quot; --output-format json --max-turns 10 --allowedTools &quot;Read,Edit,Bash(npm run lint:*)&quot;</code>",
-    "<code>claude -c</code>",
-    "A slash command run by hand"
+    "<code>claude --permission-mode bypassPermissions \"fix lint errors\"</code>",
+    "<code>claude -p \"fix lint\" --output-format json --max-turns 10 --allowedTools ...</code>",
+    "<code>claude -c \"fix lint errors\" --output-format json --max-turns 10</code>",
+    "<code>claude -p \"fix lint errors\" --permission-mode acceptEdits</code>"
    ],
    "answer": [
     1
    ],
    "explain": "Headless mode, machine-readable output, a turn limit, and the minimum tools needed.",
    "fb": [
-    "Interactive bypass mode on a shared server is unsafe and unsuitable for CI.",
+    "Interactive mode with all permissions bypassed is unsafe and doesn't produce parseable output.",
     "Headless mode with JSON output, a turn cap and minimal tools suits CI.",
-    "-c continues an interactive session.",
-    "Manual runs aren't automation."
+    "-c continues the last interactive session. It isn't a clean CI run.",
+    "Headless is right, but with no JSON output, turn cap or tool limits, the pipeline can't parse it and the run isn't bounded."
    ],
    "links": [
     "cc_headless",
@@ -411,9 +411,9 @@ window.CCARF_SETS["d3-1"] = {
    "stem": "Which steps belong in a test-driven workflow with Claude Code? (Choose 2)",
    "options": [
     "Write the tests first and confirm they fail before implementing",
-    "Let Claude change the tests so they pass",
-    "Tell Claude to implement until the tests pass without modifying them",
-    "Skip running the tests to save time"
+    "Let Claude adjust the tests when the implementation reveals a better design",
+    "Tell Claude to implement until the tests pass without changing them",
+    "Have Claude write the implementation and the tests in the same step"
    ],
    "answer": [
     0,
@@ -422,9 +422,9 @@ window.CCARF_SETS["d3-1"] = {
    "explain": "The tests act as a fixed target that Claude can check itself against.",
    "fb": [
     "Failing tests first prove they test the right thing.",
-    "Letting Claude edit the tests defeats the purpose.",
+    "Letting Claude edit the tests defeats the purpose of a fixed target.",
     "Fixed tests give Claude an objective target to iterate against.",
-    "Skipping tests removes the feedback loop."
+    "Writing both together lets the tests be shaped to fit the code."
    ],
    "links": [
     "ccbest",
@@ -442,10 +442,10 @@ window.CCARF_SETS["d3-1"] = {
    "scenario": null,
    "stem": "You often type the same long prompt to fetch a GitHub issue by number and fix it. What is the best way to make that reusable?",
    "options": [
-    "Put it in CLAUDE.md",
-    "A <code>SessionStart</code> hook",
-    "An MCP prompt on a remote server",
-    "A custom slash command in <code>.claude/commands/fix-issue.md</code> that uses <code>$ARGUMENTS</code> for the issue number"
+    "A CLAUDE.md section describing how to fix an issue by number",
+    "A <code>UserPromptSubmit</code> hook that expands \"issue N\" into the full prompt",
+    "A Skill with the full prompt, which Claude loads when you mention an issue",
+    "<code>.claude/commands/fix-issue.md</code> using <code>$ARGUMENTS</code>"
    ],
    "answer": [
     3
@@ -453,8 +453,8 @@ window.CCARF_SETS["d3-1"] = {
    "explain": "You then run it as <code>/fix-issue 123</code>.",
    "fb": [
     "CLAUDE.md is always-on context, not a parameterised command.",
-    "SessionStart can't take an issue number.",
-    "An MCP prompt needs a server, which is overkill for a local template.",
+    "A hook could rewrite prompts, but it's fragile. A slash command is the built-in way to parameterise a prompt.",
+    "A Skill could work, but you want an explicit, parameterised command you trigger, which is what slash commands are for.",
     "A slash command with $ARGUMENTS gives you /fix-issue 123."
    ],
    "links": [

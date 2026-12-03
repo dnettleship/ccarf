@@ -14,10 +14,10 @@ window.CCARF_SETS["d3-3"] = {
    "scenario": null,
    "stem": "On a tricky bug, Claude jumps straight into editing and makes things worse. Which workflow does Anthropic recommend?",
    "options": [
-    "Explore → plan → code → commit: have Claude read the relevant files and propose a plan <em>before</em> writing code",
-    "Code first, then read the files",
-    "Ask for the fix in one sentence",
-    "Use <code>bypassPermissions</code> so it goes faster"
+    "Explore, plan, code, commit: read the files and agree a plan first",
+    "Ask for a failing test first, then let Claude fix it in one pass",
+    "Give a one-line request and iterate quickly on whatever it produces",
+    "Switch on extended thinking so Claude reasons more before it edits"
    ],
    "answer": [
     0
@@ -25,9 +25,9 @@ window.CCARF_SETS["d3-3"] = {
    "explain": "",
    "fb": [
     "Explore, plan, then code and commit, so the plan is reviewed before any edits.",
-    "Coding first on a tricky bug compounds mistakes.",
-    "A one-line request skips understanding the problem.",
-    "Bypass removes the safety checks without improving quality."
+    "A failing test helps, but on a tricky bug Claude still needs to understand the code and plan before editing.",
+    "Quick iteration on a tricky bug compounds mistakes.",
+    "More thinking helps, but without reading the code and agreeing a plan, it can still head the wrong way."
    ],
    "links": [
     "ccbest",
@@ -46,19 +46,19 @@ window.CCARF_SETS["d3-3"] = {
    "stem": "You want Claude to start a session in read-only planning mode from the command line. How?",
    "options": [
     "<code>claude --dry-run</code>",
-    "<code>claude --permission-mode plan</code> (or press Shift+Tab during a session)",
-    "<code>claude -p plan</code>",
-    "<code>/compact plan</code>"
+    "<code>claude --permission-mode plan</code>",
+    "<code>claude -p --plan</code>",
+    "<code>claude --permission-mode readonly</code>"
    ],
    "answer": [
     1
    ],
-   "explain": "",
+   "explain": "<code>--permission-mode plan</code> starts in Plan Mode. During a session, Shift+Tab cycles to it.",
    "fb": [
     "--dry-run isn't a Claude Code flag.",
     "--permission-mode plan (or Shift+Tab) starts read-only planning.",
-    "-p runs a headless prompt.",
-    "/compact summarises context."
+    "-p runs a headless prompt, and --plan isn't a flag.",
+    "There's no readonly mode. The read-only planning mode is called plan."
    ],
    "links": [
     "cc_cli",
@@ -76,20 +76,20 @@ window.CCARF_SETS["d3-3"] = {
    "scenario": null,
    "stem": "You're building UI from a design mock-up. What gives the best results?",
    "options": [
-    "A text description only",
-    "A larger CLAUDE.md",
-    "Give Claude the mock-up image and a way to screenshot its output, so it can compare and iterate",
-    "Plan Mode only"
+    "A detailed written spec of every colour, size and spacing value in the mock-up",
+    "The mock-up plus a way to screenshot its output to compare",
+    "The mock-up image, with Claude asked to match it on the first try",
+    "The CSS from a similar existing page to copy and adjust"
    ],
    "answer": [
     2
    ],
    "explain": "Visual targets plus a way to check against them let Claude iterate well.",
    "fb": [
-    "Text alone leaves too much room for interpretation.",
+    "Text leaves room for interpretation, and Claude still can't see its result.",
     "More memory doesn't show Claude the design.",
-    "A mock-up plus screenshots of the result let Claude compare and iterate.",
-    "Plan Mode doesn't render UI."
+    "The image helps, but without seeing its output Claude can't check and iterate.",
+    "Existing CSS is a start, but Claude still needs the target and a way to check."
    ],
    "links": [
     "ccbest"
@@ -106,9 +106,9 @@ window.CCARF_SETS["d3-3"] = {
    "scenario": null,
    "stem": "You want two Claude sessions working at the same time on different features in the same repo without stepping on each other. What should you use?",
    "options": [
-    "Two terminals in the same checkout",
-    "<code>bypassPermissions</code>",
-    "<code>/clear</code> between edits",
+    "Two terminals in the same checkout, each on its own branch",
+    "Two sessions with <code>--add-dir</code> pointing at different folders",
+    "One session with two subagents, one per feature",
     "Git worktrees, one per session"
    ],
    "answer": [
@@ -116,9 +116,9 @@ window.CCARF_SETS["d3-3"] = {
    ],
    "explain": "",
    "fb": [
-    "Two sessions in one checkout overwrite each other's files.",
-    "Bypass doesn't isolate work.",
-    "/clear doesn't separate file changes.",
+    "One checkout has one working tree. Switching branches under a running session breaks the other one.",
+    "--add-dir grants access to extra folders. Both sessions still edit the same files.",
+    "Subagents in one checkout still write to the same files.",
     "Worktrees give each session its own checkout and branch."
    ],
    "links": [
@@ -137,10 +137,10 @@ window.CCARF_SETS["d3-3"] = {
    "scenario": null,
    "stem": "Running the full test suite floods the main conversation with thousands of log lines. What is the best fix?",
    "options": [
-    "Delegate test runs to a subagent that returns only the failures and a summary",
-    "Stop running tests",
-    "Raise the context window",
-    "Turn off output"
+    "A subagent runs the tests and returns only failures and a summary",
+    "Run only the tests for the changed files, skipping the full suite",
+    "Pipe the output through <code>tail -50</code> so only the end comes back",
+    "Run <code>/compact</code> after each test run to shrink the logs"
    ],
    "answer": [
     0
@@ -148,9 +148,9 @@ window.CCARF_SETS["d3-3"] = {
    "explain": "Subagents keep noisy work out of the main context.",
    "fb": [
     "A test-runner subagent absorbs the noise and returns just the failures.",
-    "Not running tests removes verification.",
-    "A bigger window postpones the problem.",
-    "Hiding output loses the failures you need."
+    "Targeted runs help but miss regressions elsewhere, which the full suite exists to catch.",
+    "The failures may not be in the last 50 lines.",
+    "Compacting after the fact still costs the context while the logs are there, and summaries can lose the failure detail."
    ],
    "links": [
     "cc_sub",
@@ -168,20 +168,20 @@ window.CCARF_SETS["d3-3"] = {
    "scenario": null,
    "stem": "A documentation-lookup subagent should use a cheaper, faster model. How?",
    "options": [
-    "It can't. Subagents always use the main model.",
+    "Start a separate Claude Code session with <code>--model haiku</code>",
     "Set <code>model: haiku</code> in the subagent's frontmatter",
-    "Use a separate API key",
-    "Add \"be fast\" to its prompt"
+    "Set <code>ANTHROPIC_MODEL=haiku</code> in the subagent's prompt",
+    "Switch the main session to Haiku with <code>/model</code> first"
    ],
    "answer": [
     1
    ],
    "explain": "",
    "fb": [
-    "Subagents can choose their model.",
+    "A separate session isn't a subagent the main agent can delegate to.",
     "The model field in the subagent's frontmatter selects it, for example haiku.",
-    "API keys don't set the model.",
-    "'Be fast' doesn't change which model runs."
+    "Environment variables aren't set from a prompt.",
+    "That changes the main session's model too."
    ],
    "links": [
     "cc_sub"
@@ -198,10 +198,10 @@ window.CCARF_SETS["d3-3"] = {
    "scenario": null,
    "stem": "How do Skills avoid filling the context when you have dozens of them installed?",
    "options": [
-    "Only one Skill can be installed at a time",
-    "They're compressed",
-    "Only each Skill's name and description are loaded up front. The full <code>SKILL.md</code> and its bundled files load only when the Skill is relevant (progressive disclosure).",
-    "They run on a separate model"
+    "Only the Skills used in the last few sessions stay installed",
+    "Their content is summarised into a short index when Claude Code starts",
+    "Only name and description load first; the rest loads when needed",
+    "Each Skill runs in its own subagent with a separate context"
    ],
    "answer": [
     2
@@ -209,9 +209,9 @@ window.CCARF_SETS["d3-3"] = {
    "explain": "",
    "fb": [
     "Many Skills can be installed at once.",
-    "Skills aren't compressed.",
+    "Nothing is summarised.",
     "Only the name and description load up front. The body and files load when relevant.",
-    "Skills run in the same session."
+    "Skills load into the current session. They aren't subagents."
    ],
    "links": [
     "cc_skills",
@@ -231,7 +231,7 @@ window.CCARF_SETS["d3-3"] = {
    "options": [
     "<code>allowed-tools</code>",
     "<code>permissions</code>",
-    "<code>matcher</code>",
+    "<code>tools</code>",
     "<code>scope</code>"
    ],
    "answer": [
@@ -241,7 +241,7 @@ window.CCARF_SETS["d3-3"] = {
    "fb": [
     "allowed-tools in SKILL.md restricts the tools while the Skill is active.",
     "permissions belongs to settings, not SKILL.md.",
-    "matcher belongs to hooks.",
+    "<code>tools</code> is the field for subagents. In SKILL.md it's <code>allowed-tools</code>.",
     "scope isn't a Skill field."
    ],
    "links": [
@@ -259,19 +259,19 @@ window.CCARF_SETS["d3-3"] = {
    "scenario": null,
    "stem": "Your platform team wants to distribute a bundle of slash commands, subagents, hooks and MCP servers to 40 repos and keep it versioned. What is the best mechanism?",
    "options": [
-    "Copy the files into each repo by hand",
-    "Email a zip file",
-    "One giant CLAUDE.md",
-    "A Claude Code plugin, published through a plugin marketplace"
+    "A template repo that new projects are created from",
+    "A git submodule with the <code>.claude/</code> folder, added to each repo",
+    "A shared user-level <code>~/.claude/</code> folder synced to every laptop",
+    "A Claude Code plugin, published through a marketplace"
    ],
    "answer": [
     3
    ],
    "explain": "",
    "fb": [
-    "Hand copies drift and can't be versioned.",
-    "A zip by email isn't distribution or versioning.",
-    "CLAUDE.md can't carry hooks, agents or MCP servers.",
+    "Templates only help new repos, and changes don't flow back to existing ones.",
+    "Submodules can share files but are awkward to update, and don't handle hook or MCP setup cleanly.",
+    "User-level config isn't per repo and isn't versioned with the projects.",
     "Plugins bundle commands, agents, hooks and MCP servers, distributed through marketplaces."
    ],
    "links": [
@@ -289,20 +289,20 @@ window.CCARF_SETS["d3-3"] = {
    "scenario": null,
    "stem": "A <code>/commit</code> slash command should include the current <code>git status</code> and <code>git diff</code> output in its prompt automatically. How?",
    "options": [
-    "Ask Claude to remember the status",
-    "In the command file, use the <code>!</code> prefix to run bash and inject its output (allowing the commands with <code>allowed-tools</code>)",
-    "Use a <code>Stop</code> hook",
-    "Put the diff in CLAUDE.md"
+    "Tell Claude in the command to run <code>git status</code> and <code>git diff</code> first",
+    "Use the <code>!</code> prefix in the command file to inject bash output",
+    "Add a <code>UserPromptSubmit</code> hook that appends the diff to every prompt",
+    "Reference them as <code>@git-status</code> and <code>@git-diff</code> file imports"
    ],
    "answer": [
     1
    ],
    "explain": "",
    "fb": [
-    "Memory can't pull live git output.",
+    "That works, but costs extra tool calls each time. <code>!</code> injects the output before Claude sees the prompt.",
     "The ! prefix runs bash and injects its output into the command, with allowed-tools permitting it.",
-    "A Stop hook runs at the end.",
-    "A static diff in CLAUDE.md goes stale immediately."
+    "A hook on every prompt adds the diff even when you aren't committing.",
+    "@ imports files, not command output."
    ],
    "links": [
     "cc_slash"
@@ -319,10 +319,10 @@ window.CCARF_SETS["d3-3"] = {
    "scenario": null,
    "stem": "How does the Claude Code GitHub Action typically get triggered on a PR?",
    "options": [
-    "Automatically on every commit to every branch, with no configuration",
-    "By emailing Anthropic",
-    "By mentioning <code>@claude</code> in a PR or issue comment (or by a configured workflow trigger), with the API key held in GitHub secrets",
-    "Only manually from a laptop"
+    "Automatically on every push to any branch, once the Claude GitHub app is installed",
+    "When a maintainer approves the PR, with the key in repo variables",
+    "By an <code>@claude</code> mention or a workflow trigger, with the key in secrets",
+    "By a scheduled workflow that scans all open PRs every hour"
    ],
    "answer": [
     2
@@ -330,9 +330,9 @@ window.CCARF_SETS["d3-3"] = {
    "explain": "",
    "fb": [
     "It needs a workflow configuration. It isn't automatic everywhere.",
-    "Emailing Anthropic isn't a trigger.",
+    "Approval isn't the usual trigger, and keys belong in secrets, not plain variables.",
     "Mention @claude, or use configured workflow triggers, with the key in secrets.",
-    "It runs in GitHub Actions, not only locally."
+    "A schedule is possible, but the usual trigger is a mention or PR event."
    ],
    "links": [
     "cc_gha",
@@ -353,7 +353,7 @@ window.CCARF_SETS["d3-3"] = {
     "<code>--output-format stream-json</code>",
     "<code>--output-format text</code>",
     "<code>--output-format json</code>",
-    "<code>--verbose</code> only"
+    "<code>--verbose --output-format json</code>"
    ],
    "answer": [
     0
@@ -363,7 +363,7 @@ window.CCARF_SETS["d3-3"] = {
     "stream-json emits events as they happen, for live dashboards.",
     "text is for humans and hard to parse.",
     "json gives one result at the end.",
-    "--verbose adds detail but isn't structured streaming."
+    "--verbose adds detail, but json still gives one result at the end."
    ],
    "links": [
     "cc_headless",
@@ -382,9 +382,9 @@ window.CCARF_SETS["d3-3"] = {
    "stem": "You closed your terminal and want to pick up yesterday's session, choosing from a list. Which command?",
    "options": [
     "<code>claude -c</code>",
-    "<code>claude --init</code>",
-    "<code>claude -p</code>",
-    "<code>claude --resume</code> (<code>-r</code>)"
+    "<code>claude --history</code>",
+    "<code>claude -p --last</code>",
+    "<code>claude --resume</code>"
    ],
    "answer": [
     3
@@ -392,8 +392,8 @@ window.CCARF_SETS["d3-3"] = {
    "explain": "<code>-c</code> continues the most recent session. <code>--resume</code> lets you pick one.",
    "fb": [
     "-c continues the most recent session automatically.",
-    "--init isn't how sessions resume.",
-    "-p runs headless.",
+    "--history isn't a Claude Code flag.",
+    "-p runs headless, and --last isn't a flag.",
     "--resume lets you pick a past session."
    ],
    "links": [
@@ -411,10 +411,10 @@ window.CCARF_SETS["d3-3"] = {
    "scenario": null,
    "stem": "When is <code>--permission-mode bypassPermissions</code> acceptable? (Choose 2)",
    "options": [
-    "In an isolated container or devcontainer with no access to production credentials",
-    "On your everyday laptop with SSH keys and cloud credentials",
+    "In an isolated container with no production credentials",
+    "On your laptop, if you watch the session while it runs",
     "In a disposable CI sandbox with restricted network access",
-    "Whenever prompts get annoying"
+    "In a long session where prompts are slowing you down"
    ],
    "answer": [
     0,
@@ -423,9 +423,9 @@ window.CCARF_SETS["d3-3"] = {
    "explain": "",
    "fb": [
     "An isolated container without production credentials limits the blast radius.",
-    "Your everyday laptop holds real keys, so bypassing there is dangerous.",
+    "Watching doesn't stop a fast destructive command, and your laptop holds real keys.",
     "A disposable CI sandbox with restricted network access is acceptable.",
-    "Annoyance isn't a safety argument."
+    "Speed isn't a safety argument."
    ],
    "links": [
     "cc_devcontainer",
@@ -445,9 +445,9 @@ window.CCARF_SETS["d3-3"] = {
    "stem": "A new joiner wants Claude Code to explain <em>why</em> it makes changes, to help them learn the codebase. Which feature changes Claude Code's behaviour this way?",
    "options": [
     "Plan Mode",
-    "Hooks",
-    "Output styles (e.g. an explanatory or learning style)",
-    "<code>/compact</code>"
+    "A <code>SessionStart</code> hook telling Claude to explain each change",
+    "Output styles, such as Explanatory or Learning",
+    "A subagent for explanations"
    ],
    "answer": [
     2
@@ -455,9 +455,9 @@ window.CCARF_SETS["d3-3"] = {
    "explain": "Output styles change Claude Code's system prompt for a different interaction style.",
    "fb": [
     "Plan Mode is read-only planning, not a teaching style.",
-    "Hooks automate actions. They don't change the voice.",
+    "A hook could add a note, but output styles are the built-in way to change how Claude Code interacts.",
     "Output styles change the system prompt, for example to explanatory or learning modes.",
-    "/compact summarises context."
+    "A subagent explains in a separate context, not alongside the changes in the main session."
    ],
    "links": [
     "cc_styles"

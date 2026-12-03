@@ -14,20 +14,20 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "An agent reaches its 25-iteration cap before finishing the task. What should the loop do?",
    "options": [
-    "Silently raise the cap and keep going",
-    "Return the last assistant text as if it were the final answer",
-    "Stop, report a clear \"incomplete\" status with progress so far, and escalate or ask the user how to proceed",
-    "Delete the history and start again"
+    "Raise the cap automatically when the agent is still making tool calls, and log a warning",
+    "Return the last assistant message as the answer, since it holds the most recent progress",
+    "Stop, report an \"incomplete\" status with progress so far, and hand back to the user",
+    "Summarise the history, clear the context and restart the loop with the summary as the brief"
    ],
    "answer": [
     2
    ],
    "explain": "Caps exist to bound cost and runaway behaviour. When one is hit, report it openly rather than hiding it.",
    "fb": [
-    "Raising the cap quietly hides a runaway loop and lets cost grow without limit.",
-    "Returning stale text as final misleads the user about what was completed.",
+    "Raising the cap automatically hides a runaway loop and lets cost grow without limit.",
+    "Presenting the last message as the answer misleads the user about what was completed.",
     "Reporting an incomplete status with progress and handing control back keeps the run safe and honest.",
-    "Starting again throws away progress and will probably hit the cap again."
+    "Restarting doesn't change whatever made the task overrun, and will likely hit the cap again."
    ],
    "links": [
     "harness",
@@ -45,10 +45,10 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "When you send tool results back, how should the next user message be structured?",
    "options": [
-    "The <code>tool_result</code> blocks come first in the content, followed by any optional text",
-    "Text first, then the <code>tool_result</code> blocks",
-    "Each <code>tool_result</code> in a separate assistant message",
-    "Put the results in the system prompt"
+    "The <code>tool_result</code> blocks come first in the content, then any optional text",
+    "A short text block explaining the results comes first, then the <code>tool_result</code> blocks",
+    "Each <code>tool_result</code> goes in its own message, using the <code>assistant</code> role",
+    "The results are appended to the system prompt, and the user message just says \"continue\""
    ],
    "answer": [
     0
@@ -75,10 +75,10 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "After each response, a developer appends only the assistant's <em>text</em> to <code>messages</code>, and the next request fails. Why?",
    "options": [
-    "Text blocks aren't allowed in history",
-    "The <code>tool_use</code> blocks were dropped, so the following <code>tool_result</code> blocks reference IDs that no longer exist",
-    "The system prompt is missing",
-    "The model ID changed"
+    "Text blocks can't appear in history, so the assistant turn must be converted to a string",
+    "The <code>tool_use</code> blocks were dropped, so the <code>tool_result</code> IDs no longer match anything",
+    "The assistant message needs a <code>stop_reason</code> field when it's sent back in the history",
+    "Only the most recent assistant turn may contain text, so older ones are rejected"
    ],
    "answer": [
     1
@@ -87,8 +87,8 @@ window.CCARF_SETS["d1-2"] = {
    "fb": [
     "Text blocks are fine in history. The problem is what was dropped.",
     "Without the tool_use blocks in history, the tool_result ids have nothing to match.",
-    "A missing system prompt is allowed and wouldn't cause this.",
-    "Changing models doesn't invalidate history structure."
+    "stop_reason is response metadata. You don't send it back, and its absence doesn't cause this.",
+    "Any assistant turn can contain text. The problem is the missing tool_use blocks."
    ],
    "links": [
     "tooldef",
@@ -106,10 +106,10 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "A response comes back with <code>stop_reason: &quot;refusal&quot;</code>. What is the right handling?",
    "options": [
-    "Retry the identical request in a loop until it succeeds",
-    "Treat it as a tool request",
-    "Raise <code>max_tokens</code>",
-    "Stop the loop, handle the refusal gracefully (inform the user, log it, or route for review), and don't blindly retry the same request"
+    "Retry the same request with exponential backoff, as you would for an overloaded error",
+    "Rephrase the request automatically and resend it until the model completes the task",
+    "Raise max_tokens and resend, since refusals often happen when the response won't fit",
+    "End the loop and handle it: tell the user, log it, or route it for review"
    ],
    "answer": [
     3
@@ -117,7 +117,7 @@ window.CCARF_SETS["d1-2"] = {
    "explain": "A refusal is a deliberate outcome, not a transient error.",
    "fb": [
     "Blindly retrying a refusal wastes calls and usually gets the same result.",
-    "A refusal isn't a tool request.",
+    "Automatically rewording until the model complies is an attempt to get around a deliberate refusal.",
     "Output length isn't why the model refused.",
     "Handle it as a deliberate end state: inform the user, log it, or route for review."
    ],
@@ -136,17 +136,17 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "A response stops with <code>max_tokens</code> partway through a <code>tool_use</code> block. What should you do?",
    "options": [
-    "Execute the partial tool call",
-    "Ignore the tool call and return the text",
-    "Retry the request with a higher <code>max_tokens</code> so a complete tool call is produced",
-    "Switch <code>tool_choice</code> to <code>none</code>"
+    "Run the partial tool call, filling any missing arguments with the tool's defaults",
+    "Drop the partial tool call and return the text that came before it as the reply",
+    "Retry with a higher max_tokens so a complete tool call is produced",
+    "Set <code>tool_choice</code> to none and resend, so the model answers in text instead"
    ],
    "answer": [
     2
    ],
    "explain": "An incomplete <code>tool_use</code> block can't be executed safely.",
    "fb": [
-    "Running a partially generated tool call can act on wrong or missing arguments.",
+    "Running a partially generated tool call can act on wrong or missing arguments, and defaults just guess.",
     "Ignoring the tool call loses what Claude was trying to do.",
     "More output room lets Claude produce a complete tool_use block.",
     "Disabling tools prevents the action the task needs."
@@ -167,20 +167,20 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "An Agent SDK coding agent must never run <code>rm -rf</code> or <code>git push --force</code>, whatever the prompt says. What is the best control?",
    "options": [
-    "A <code>PreToolUse</code> hook that inspects Bash commands and denies matching patterns",
-    "A sentence in the system prompt",
-    "A <code>Stop</code> hook",
-    "Lower temperature"
+    "A <code>PreToolUse</code> hook that checks Bash commands and denies those patterns",
+    "A clear rule in the system prompt, repeated in the Bash tool's description",
+    "A <code>Stop</code> hook that reviews the session's commands and rolls back any matches",
+    "A <code>PostToolUse</code> hook that alerts the team whenever one of those commands runs"
    ],
    "answer": [
     0
    ],
-   "explain": "Hooks enforce rules deterministically before a tool runs.",
+   "explain": "Only a hook that runs before the tool can block it deterministically. Prompts (B) can be ignored, and Stop or PostToolUse hooks (C, D) fire too late.",
    "fb": [
     "A PreToolUse hook sees the exact command and can deny it before it runs, every time.",
-    "Prompt instructions can be overridden or forgotten.",
-    "A Stop hook runs at the end of a turn, too late to block a command.",
-    "Temperature has no bearing on safety rules."
+    "Prompt and description rules can be overridden or forgotten.",
+    "A Stop hook runs at the end of a turn, too late to block a command, and a force push can't be rolled back locally.",
+    "PostToolUse runs after the command. An alert is useful, but the damage is already done."
    ],
    "links": [
     "sdkhooks",
@@ -198,20 +198,20 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "An Agent SDK job runs unattended inside a throwaway container with no secrets or network access to production. Which permission approach is acceptable?",
    "options": [
-    "<code>default</code> mode, with a human approving every edit",
+    "Default mode, with a reviewer approving each edit from a dashboard",
     "<code>bypassPermissions</code>, because the environment is isolated and disposable",
-    "<code>plan</code> mode, so it can't edit anything",
-    "No permission configuration at all on a developer laptop"
+    "Plan mode, so the job can analyse the code without changing anything",
+    "<code>acceptEdits</code> mode, with every Bash command still requiring approval"
    ],
    "answer": [
     1
    ],
-   "explain": "Bypassing permissions is only reasonable in a sandbox like this. Never do it on a host with real data or credentials.",
+   "explain": "Bypassing permissions is reasonable only in an isolated, disposable sandbox like this one. Never do it on a host with real data or credentials.",
    "fb": [
-    "Human approval for every edit defeats an unattended job.",
+    "Approving each edit defeats the point of an unattended job.",
     "A disposable, isolated sandbox is the place where bypassing permissions is acceptable.",
     "Plan mode can't edit, so the job couldn't do its work.",
-    "No permission configuration on a real host is the unsafe case."
+    "Approval prompts for Bash would stall an unattended job with no one to answer them."
    ],
    "links": [
     "sdkperm",
@@ -229,10 +229,10 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "In the Agent SDK, how do you define a specialised \"test-runner\" subagent in code?",
    "options": [
-    "Paste its instructions into the user prompt",
-    "Create a new API key for it",
-    "Start a separate process with no configuration",
-    "Pass an agent definition with a <code>description</code> (which tells the main agent when to delegate), a <code>prompt</code>, and an allowed <code>tools</code> list"
+    "Prepend its instructions to the user prompt whenever tests need running",
+    "Create a second client with its own API key and system prompt for testing",
+    "Start a separate SDK process, passing the test instructions as its first message",
+    "Pass an agent definition with a description, a prompt and allowed tools"
    ],
    "answer": [
     3
@@ -240,8 +240,8 @@ window.CCARF_SETS["d1-2"] = {
    "explain": "Subagents can be defined programmatically or as <code>.claude/agents/*.md</code> files with the same fields.",
    "fb": [
     "Instructions pasted into the user prompt don't create an isolated subagent.",
-    "A separate key doesn't define an agent.",
-    "An unconfigured process has no role, tools or delegation rules.",
+    "A separate key and client are just another conversation. They don't define a subagent the main agent can delegate to.",
+    "A separate process has no description for delegation and no tool restrictions.",
     "The description drives delegation, the prompt sets behaviour, and tools set its permissions."
    ],
    "links": [
@@ -260,10 +260,10 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "A user returns the next day to continue a conversation with your SDK-based agent. What is the most appropriate approach?",
    "options": [
-    "Resume the stored session by its session ID so the prior context continues",
-    "Re-send every original tool call",
-    "Ask the user to repeat everything",
-    "Put yesterday's transcript in the system prompt as raw text"
+    "Resume the stored session by its session ID",
+    "Replay each of yesterday's tool calls so the agent rebuilds the same state",
+    "Start a new session and ask the user to summarise where they left off",
+    "Paste yesterday's raw transcript into the system prompt of a new session"
    ],
    "answer": [
     0
@@ -290,10 +290,10 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "A chatbot must screen each user message for policy violations while generating the reply, without adding latency. Which pattern fits?",
    "options": [
-    "Prompt chaining: screen first, then respond",
-    "Parallelisation (sectioning): a guardrail call screens the input at the same time as the main call answers",
-    "Evaluator–optimiser",
-    "Orchestrator–workers"
+    "Prompt chaining: screen the message first, then generate the reply if it passes",
+    "Sectioning: a guardrail call screens the input while the main call answers",
+    "Evaluator–optimiser: a reviewer checks each draft reply and asks for a revision",
+    "Orchestrator–workers: a lead model decides which checks each message needs"
    ],
    "answer": [
     1
@@ -321,20 +321,20 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "A task requires fixing a GitHub issue in an unfamiliar repo where the files involved can't be known in advance. What is the best fit?",
    "options": [
-    "A fixed three-step prompt chain",
-    "A routing classifier",
+    "A fixed chain: locate the files, write the patch, then summarise the change",
+    "A routing classifier that sends the issue to a prompt for its category",
     "An agent that explores, edits and runs tests in a loop",
-    "A single completion call"
+    "One long-context call with the whole repository pasted into the prompt"
    ],
    "answer": [
     2
    ],
    "explain": "The path is open-ended and depends on what the agent finds.",
    "fb": [
-    "A fixed chain can't adapt to files it hasn't seen.",
+    "A fixed chain can't adapt when the first guess at the files is wrong, and it never runs the tests.",
     "Routing picks a handler but doesn't explore.",
     "Open-ended, discovery-driven work is the textbook case for an agent.",
-    "A single call can't read the repo or run tests."
+    "One call can't run tests or check its fix, and most repos won't fit."
    ],
    "links": [
     "agents",
@@ -352,10 +352,10 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "What distinguishes orchestrator–workers from simple parallelisation?",
    "options": [
-    "Orchestrator–workers always uses one model",
-    "Parallelisation can't use tools",
-    "Orchestrator–workers is always cheaper",
-    "In orchestrator–workers, the subtasks aren't predefined. The orchestrator decides them at runtime from the input."
+    "Orchestrator–workers needs a larger model for the workers than the orchestrator",
+    "Parallelisation runs fixed prompts and can't give the parallel calls any tools",
+    "Orchestrator–workers costs less, because the workers share the orchestrator's cache",
+    "The subtasks aren't predefined; the orchestrator decides them at runtime"
    ],
    "answer": [
     3
@@ -383,10 +383,10 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "How should an autonomous agent judge whether it is making progress?",
    "options": [
-    "By \"ground truth\" from the environment at each step: tool results, test outcomes, command output",
-    "By counting how many tokens it has written",
-    "By asking itself whether it feels finished",
-    "By the elapsed wall-clock time"
+    "From environment feedback at each step: tool results, tests, command output",
+    "From how many steps of its written plan it has marked as complete so far",
+    "By asking itself after each step whether it's closer to finishing the task",
+    "From how many tool calls succeeded without errors in the last few iterations"
    ],
    "answer": [
     0
@@ -394,9 +394,9 @@ window.CCARF_SETS["d1-2"] = {
    "explain": "Agents rely on feedback from the environment to stay on track.",
    "fb": [
     "Tool results, tests and command output give objective feedback at each step.",
-    "Token count measures verbosity, not progress.",
+    "Ticking off its own plan measures activity, not whether the work actually succeeded.",
     "Self-assessment without evidence is unreliable.",
-    "Elapsed time says nothing about correctness."
+    "Calls succeeding without errors doesn't mean they produced the right result."
    ],
    "links": [
     "agents",
@@ -415,9 +415,9 @@ window.CCARF_SETS["d1-2"] = {
    "stem": "Which are sound stopping conditions for an autonomous agent loop? (Choose 2)",
    "options": [
     "The model returns <code>end_turn</code> because the task is complete",
-    "The user's message contains a question mark",
+    "The model's reply ends with a question for the user",
     "A hard limit on iterations, tokens, cost or time is reached",
-    "The model mentions the word \"finished\" in its text"
+    "The model's text says \"finished\" or \"task complete\""
    ],
    "answer": [
     0,
@@ -426,7 +426,7 @@ window.CCARF_SETS["d1-2"] = {
    "explain": "",
    "fb": [
     "end_turn is the model's structured signal that it's finished.",
-    "Punctuation in the user's message is irrelevant to the loop.",
+    "A reply ending in a question is text, not a signal. Use stop_reason (it will be end_turn if Claude is waiting).",
     "Hard budgets stop runaway loops and cost.",
     "Text matching is brittle. Use stop_reason."
    ],
@@ -446,20 +446,20 @@ window.CCARF_SETS["d1-2"] = {
    "scenario": null,
    "stem": "A long-running agent will change production infrastructure. Where should humans be involved?",
    "options": [
-    "Nowhere. The agent should be fully autonomous.",
-    "Only after everything is finished",
-    "At defined checkpoints, especially before irreversible or high-impact actions, with the agent pausing for approval",
-    "Only when the model asks for help"
+    "Nowhere, if the agent passes a dry run of the change in a staging environment first",
+    "In a review of the full change log once the run is complete",
+    "At checkpoints before irreversible or high-impact actions, enforced in code",
+    "Whenever the agent reports that it's unsure, through an <code>ask_human</code> tool"
    ],
    "answer": [
     2
    ],
    "explain": "Approval gates belong before high-risk steps, and they should be enforced in code.",
    "fb": [
-    "Full autonomy for production changes is unsafe.",
+    "Staging dry runs help, but production differs, and irreversible actions still need a human gate.",
     "Reviewing after the fact is too late for irreversible changes.",
     "Gates before risky actions, enforced in code, balance speed and safety.",
-    "Relying on the model to ask means it may never ask."
+    "An ask_human tool is useful, but relying on the model to ask means it may never ask."
    ],
    "links": [
     "agents",

@@ -14,20 +14,20 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "A summarisation prompt produces output in a different format and tone on every run. What is the most effective single change?",
    "options": [
-    "Set <code>temperature</code> to 1",
-    "Add 3–5 diverse examples of the desired output, wrapped in <code>&lt;example&gt;</code> tags",
-    "Write the instructions in capital letters",
-    "Shorten the prompt"
+    "Set temperature to 0 so each run produces exactly the same format and tone",
+    "Add 3–5 diverse examples of the desired output in <code>&lt;example&gt;</code> tags",
+    "Describe the format and tone in more detail, in a bulleted list",
+    "Ask Claude to repeat the format rules back before it summarises"
    ],
    "answer": [
     1
    ],
    "explain": "Few-shot examples are the strongest lever for consistent format and tone.",
    "fb": [
-    "Higher temperature increases variation.",
+    "Lower temperature reduces variation but doesn't show Claude what the target looks like.",
     "Diverse examples in &lt;example&gt; tags are the strongest lever for consistent format and tone.",
-    "Capitals don't show Claude what the target looks like.",
-    "A shorter prompt usually removes the guidance you need."
+    "More description helps, but showing examples is the stronger lever for format and tone.",
+    "Restating rules costs tokens and doesn't show the target."
    ],
    "links": [
     "pb_examples",
@@ -45,10 +45,10 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "You need answers about an 80-page contract. Where should things go in the prompt?",
    "options": [
-    "The contract at the top, the instructions and question at the end, and a request to quote the relevant clauses before answering",
-    "The question first, then the contract",
-    "Split the contract across several system prompts",
-    "Put the question in the middle of the contract"
+    "Contract at the top, question last, and ask for relevant quotes first",
+    "Question first so Claude knows what to look for while it reads, then the contract",
+    "Contract in the system prompt and the question in the user turn",
+    "Split the contract into five chunks and ask the question of each"
    ],
    "answer": [
     0
@@ -56,9 +56,9 @@ window.CCARF_SETS["d4-1"] = {
    "explain": "Long documents go at the top and the query at the end. Asking for quotes first grounds the answer.",
    "fb": [
     "Long document first, query last, and quotes before the answer improve accuracy on long inputs.",
-    "A question before 80 pages gets diluted.",
-    "Splitting across system prompts isn't a supported pattern and fragments the context.",
-    "Burying the question in the middle is the worst placement."
+    "Putting the question after the long document works better than before it.",
+    "Where the contract sits matters less than document first, query last, and quotes before the answer.",
+    "Chunking loses clauses that refer to other sections, and you then have to merge five answers."
    ],
    "links": [
     "pb_long",
@@ -76,18 +76,18 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "A prompt mixes instructions, a pasted contract and example outputs, and Claude sometimes treats example text as instructions. What fixes this?",
    "options": [
-    "A higher <code>max_tokens</code>",
-    "More capital letters",
-    "Separating the sections with XML tags such as <code>&lt;instructions&gt;</code>, <code>&lt;contract&gt;</code> and <code>&lt;examples&gt;</code>",
-    "Removing the examples"
+    "Put the examples after the contract so they're further from the instructions",
+    "Start each instruction with \"INSTRUCTION:\" in capitals",
+    "Wrap sections in XML tags: <code>&lt;instructions&gt;</code>, <code>&lt;contract&gt;</code>, <code>&lt;examples&gt;</code>",
+    "Remove the examples and describe the expected output in words"
    ],
    "answer": [
     2
    ],
    "explain": "XML tags clearly separate the different kinds of content.",
    "fb": [
-    "Output length isn't the issue.",
-    "Capitals don't separate kinds of content.",
+    "Reordering doesn't mark what each part is.",
+    "Labelling instructions doesn't mark where the examples begin and end.",
     "XML tags clearly mark what's an instruction, what's data and what's an example.",
     "Examples are valuable. They just need clear boundaries."
    ],
@@ -106,10 +106,10 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "\"Do not use markdown\" is often ignored. What is the better instruction?",
    "options": [
-    "Repeat \"NO MARKDOWN\" three times",
-    "Lower the temperature",
-    "Add a markdown parser",
-    "Say what to do instead, e.g. \"Write in flowing prose paragraphs,\" and write the prompt itself in prose too"
+    "Move \"Do not use markdown\" to the end of the prompt and repeat it in capitals",
+    "Add \"Markdown will break the display\" to explain the rule",
+    "Strip markdown from the output in code after each response",
+    "\"Write in flowing prose paragraphs\", with the prompt in prose too"
    ],
    "answer": [
     3
@@ -117,8 +117,8 @@ window.CCARF_SETS["d4-1"] = {
    "explain": "Positive instructions work better than prohibitions, and the prompt's own style influences the output.",
    "fb": [
     "Repeating a negative doesn't give a target.",
-    "Temperature doesn't control formatting.",
-    "Post-processing hides the problem instead of fixing the prompt.",
+    "Explaining why helps, but a positive instruction is still the bigger win.",
+    "Post-processing hides the problem and can mangle lists or code.",
     "A positive instruction, with the prompt written in the same style, steers better."
    ],
    "links": [
@@ -136,10 +136,10 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "Claude makes mistakes on multi-step quantitative reasoning. What is the most direct improvement?",
    "options": [
-    "Give it room to think: enable extended thinking with a budget, or ask for step-by-step reasoning in <code>&lt;thinking&gt;</code> tags before the answer",
-    "Ask for a shorter answer",
-    "Raise the temperature",
-    "Remove the context"
+    "Give it room to think: extended thinking or step-by-step reasoning",
+    "Ask for just the final number, so it doesn't get distracted",
+    "Use a calculator tool for every number in the problem",
+    "Split the problem across several calls and add up the results in code"
    ],
    "answer": [
     0
@@ -147,9 +147,9 @@ window.CCARF_SETS["d4-1"] = {
    "explain": "Reasoning before answering helps complex problems, at the cost of latency and tokens.",
    "fb": [
     "Room to reason, through extended thinking or step-by-step tags, improves multi-step accuracy.",
-    "A shorter answer removes the reasoning space.",
-    "More randomness hurts arithmetic.",
-    "Removing context removes the information it needs."
+    "Removing reasoning space makes multi-step problems worse.",
+    "A calculator helps with arithmetic, but the errors here are in the multi-step reasoning.",
+    "Splitting can help, but you'd have to design the steps yourself. Room to reason is the direct fix."
    ],
    "links": [
     "think",
@@ -167,10 +167,10 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "A nightly pipeline extracts 30 fields into a database, and the output must always parse. What should you use?",
    "options": [
-    "\"Respond only in JSON\" in the prompt",
-    "Markdown tables",
-    "Structured outputs, or a forced tool call whose <code>input_schema</code> is the target schema",
-    "Prefilling with <code>[</code>"
+    "A detailed prompt instruction to return only JSON, with the schema",
+    "JSON mode via a prefilled <code>{</code>, with the full schema pasted into the system prompt",
+    "Structured outputs, or a forced tool whose <code>input_schema</code> is the schema",
+    "Low temperature with three example outputs that match the schema"
    ],
    "answer": [
     2
@@ -178,9 +178,9 @@ window.CCARF_SETS["d4-1"] = {
    "explain": "These are the most reliable options. A prompt instruction alone can drift.",
    "fb": [
     "A prompt-only JSON request can drift or add prose.",
-    "Tables are harder to parse reliably.",
+    "Prefill gives no schema guarantee, and prefill is being phased out on newer models.",
     "Structured outputs or a forced schema tool give reliable, parseable output.",
-    "A [ prefill gives no schema guarantee, and prefill is being phased out on newer models."
+    "Examples and low temperature help, but don't guarantee the output parses."
    ],
    "links": [
     "so",
@@ -198,10 +198,10 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "The output is valid against the schema, but sometimes the line items don't add up to <code>total</code>. What should you do?",
    "options": [
-    "Accept it, since the schema passed",
-    "Validate the business rules in code, then retry with the specific error fed back (\"line items sum to 412.50 but total is 421.50\"), up to N times, then escalate",
-    "Remove the <code>total</code> field",
-    "Raise <code>max_tokens</code>"
+    "Accept it, since valid output against the schema is the guarantee",
+    "Check the totals in code and retry with the specific error, then escalate",
+    "Add a schema constraint so that <code>total</code> must always equal the sum of the line items",
+    "Drop <code>total</code> from the schema and calculate it in code instead"
    ],
    "answer": [
     1
@@ -210,8 +210,8 @@ window.CCARF_SETS["d4-1"] = {
    "fb": [
     "A schema guarantees shape, not correctness.",
     "Semantic checks in code plus specific feedback on retry fix business-rule errors.",
-    "Dropping the field hides the problem.",
-    "Output length isn't the cause."
+    "JSON Schema can't express a sum constraint across fields.",
+    "Calculating it yourself hides whether the source's stated total matches the lines, which may matter."
    ],
    "links": [
     "so",
@@ -229,10 +229,10 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "Some source documents have no <code>po_number</code>, and the model invents plausible-looking ones. What is the best schema change?",
    "options": [
-    "Make it required, with a regex",
-    "Add more examples where the PO number is present",
-    "Lower the temperature",
-    "Make it nullable and instruct the model to return null when it isn't present, optionally with an evidence quote when it is"
+    "Keep it required and add a regex so it must match the PO format",
+    "Add more examples where the PO number is present and extracted",
+    "Add \"never invent a PO number\" to the system prompt in capitals",
+    "Make it nullable and tell the model to return null when absent"
    ],
    "answer": [
     3
@@ -241,7 +241,7 @@ window.CCARF_SETS["d4-1"] = {
    "fb": [
     "A required field forces a value, which encourages invention.",
     "More 'present' examples suggest a value always exists.",
-    "Lower temperature doesn't give permission to say 'absent'.",
+    "A prohibition helps a little, but a required field still pushes the model to fill it.",
     "Nullable plus an explicit null instruction gives an honest 'not found'."
    ],
    "links": [
@@ -260,10 +260,10 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "A <code>category</code> enum doesn't cover new ticket types, so the model forces them into the wrong categories. What fixes this?",
    "options": [
-    "Add <code>&quot;other&quot;</code> to the enum, plus a free-text <code>category_detail</code> field",
-    "Remove the enum",
-    "Add 50 more enum values",
-    "Use a higher temperature"
+    "Add <code>\"other\"</code> to the enum plus a free-text <code>category_detail</code> field",
+    "Replace the enum with a free-text field so any category is allowed",
+    "Add every ticket type you can think of to the enum, as a long list",
+    "Add a confidence score and drop tickets below 0.7 from processing"
    ],
    "answer": [
     0
@@ -271,9 +271,9 @@ window.CCARF_SETS["d4-1"] = {
    "explain": "Give the model a valid way out, then review the \"other\" cases to evolve the enum.",
    "fb": [
     "'other' plus a detail field gives a valid way out, which you can review to grow the enum.",
-    "Removing the enum loses consistency.",
-    "Fifty values make classification harder and still miss new cases.",
-    "Temperature doesn't add categories."
+    "Free text loses consistency and makes reporting hard.",
+    "A very long enum makes classification harder and still misses new cases.",
+    "Dropping low-confidence tickets loses them, and the enum still has no valid way out."
    ],
    "links": [
     "so"
@@ -290,10 +290,10 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "A team prefills the assistant turn with <code>{</code> to get JSON, then turns on extended thinking and the requests fail. What should they do?",
    "options": [
-    "Prefill with <code>[</code> instead",
-    "Use structured outputs or a tool with a schema, because prefill isn't supported with extended thinking",
-    "Turn on streaming",
-    "Put the <code>{</code> in the system prompt"
+    "Prefill with <code>[</code> instead, which thinking does support",
+    "Use structured outputs or a schema tool instead of prefill",
+    "Keep the prefill and send the thinking in a separate request",
+    "Move the <code>{</code> to the end of the user message instead"
    ],
    "answer": [
     1
@@ -302,8 +302,8 @@ window.CCARF_SETS["d4-1"] = {
    "fb": [
     "Any prefill is incompatible with extended thinking.",
     "Schema-based structure works with thinking. Prefill doesn't.",
-    "Streaming doesn't fix the incompatibility.",
-    "The system prompt can't prefill the assistant turn."
+    "Splitting thinking from the answer loses the reasoning and still relies on unsupported prefill.",
+    "Text at the end of the user message isn't a prefill and doesn't guarantee JSON."
    ],
    "links": [
     "pb_prefill",
@@ -322,20 +322,20 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "A documentation Q&amp;A bot confidently answers questions the docs don't cover. Which combination reduces this most?",
    "options": [
-    "A higher temperature and longer answers",
-    "A bigger model only",
-    "Explicitly allow \"I don't know — not in the docs,\" require supporting quotes or citations, and restrict answers to the provided context",
-    "Remove the docs and rely on the model's knowledge"
+    "Switch to a larger model, which is better at knowing when it lacks information",
+    "Lower the temperature to 0 so the bot sticks to the docs it's given",
+    "Allow \"not in the docs\", require quotes, and restrict to the context",
+    "Retrieve more documents per question so coverage is always complete"
    ],
    "answer": [
     2
    ],
    "explain": "Give the model permission to abstain, and make it ground its answers.",
    "fb": [
-    "More randomness and length mean more fabrication.",
-    "Bigger models still fabricate without grounding.",
+    "Bigger models still fabricate without grounding and permission to abstain.",
+    "Low temperature doesn't give permission to say \"I don't know\".",
     "Permission to abstain plus quotes and a context restriction reduces hallucination.",
-    "Removing the docs guarantees answers aren't grounded."
+    "More retrieval helps coverage but doesn't stop answers when nothing relevant exists."
    ],
    "links": [
     "halluc",
@@ -353,18 +353,18 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "You need research → outline → draft → edit, with a human able to inspect each stage. Which approach fits?",
    "options": [
-    "One giant prompt",
-    "Parallel voting",
-    "Routing",
-    "Prompt chaining: one focused prompt per stage, with each output passed to the next"
+    "One detailed prompt that does all four stages in order and labels each one",
+    "Four parallel calls, one per stage, merged at the end",
+    "A router that sends each request to the stage it needs",
+    "A chain of focused prompts, each output feeding the next"
    ],
    "answer": [
     3
    ],
    "explain": "Each step gets full attention and can be inspected.",
    "fb": [
-    "A giant prompt can't be inspected step by step.",
-    "Voting is for confidence, not a staged pipeline.",
+    "One prompt can't be inspected stage by stage.",
+    "The stages depend on each other, so they can't run in parallel.",
     "Routing classifies inputs.",
     "Chaining gives each stage full attention and an inspection point."
    ],
@@ -384,10 +384,10 @@ window.CCARF_SETS["d4-1"] = {
    "scenario": null,
    "stem": "How should you tell whether a prompt change is actually an improvement?",
    "options": [
-    "Define success criteria first, then run an evaluation set graded by code, an LLM with a rubric, or humans, and compare versions",
-    "Try three examples by eye",
-    "Ask Claude whether the new prompt is better",
-    "Ship it and wait for complaints"
+    "Define success criteria, then compare versions on a graded eval set",
+    "Compare the two prompts side by side on a few typical inputs",
+    "Ask Claude which version of the prompt it thinks is clearer",
+    "Roll it out to 10% of users and compare complaint rates with the old version"
    ],
    "answer": [
     0
@@ -395,9 +395,9 @@ window.CCARF_SETS["d4-1"] = {
    "explain": "Base prompt iteration on evaluations.",
    "fb": [
     "Success criteria plus a graded evaluation set measure the improvement objectively.",
-    "Eyeballing three examples is anecdote.",
+    "A few examples by eye is anecdote.",
     "Self-assessment is biased.",
-    "Waiting for complaints is too late and too noisy."
+    "Complaints are slow and noisy, and users bear the risk."
    ],
    "links": [
     "evals",
@@ -416,9 +416,9 @@ window.CCARF_SETS["d4-1"] = {
    "stem": "Which statements about output consistency are true? (Choose 2)",
    "options": [
     "<code>temperature: 0</code> guarantees identical output every time",
-    "Lowering the temperature reduces variability but doesn't guarantee identical output",
+    "Lower temperature reduces variability but doesn't guarantee it",
     "Temperature matters more than examples for format consistency",
-    "Few-shot examples combined with a schema are stronger levers for consistency than temperature"
+    "Examples plus a schema are stronger levers than temperature"
    ],
    "answer": [
     1,
@@ -447,9 +447,9 @@ window.CCARF_SETS["d4-1"] = {
    "stem": "In Anthropic's AI Fluency \"4D\" framework, what does <strong>Discernment</strong> refer to?",
    "options": [
     "Deciding which tasks to hand to AI",
-    "Writing clear prompts",
-    "Critically evaluating AI outputs, processes and behaviour",
-    "Taking responsibility and being transparent about AI use"
+    "Communicating clearly with AI systems",
+    "Critically evaluating AI outputs and behaviour",
+    "Being responsible and transparent about AI use"
    ],
    "answer": [
     2

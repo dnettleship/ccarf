@@ -22,6 +22,7 @@ Progress is saved in your browser's localStorage, so nothing is sent anywhere.
 ## Editing
 
 - Questions live in `practice/data/<set>.js`. Each question has `stem`, `options`, `answer` (0-based indexes), `explain`, `fb` (feedback for each option), `links` (keys from `assets/links.js`) and `see` (a link to the notes section).
+- Keep the options a similar length, so the answer can't be guessed by picking the longest one. `python3 tools/answer_bias.py --strict` checks this: it fails if the correct option is the longest in more than 30% of questions, or is clearly longer than the others anywhere. Run `--dump <set> --fb` to review a set.
 - Shared styles and behaviour are in `assets/`.
 
 > Practice questions are original and written to match the published domains. They are not real exam items. Exam facts come from community guides, so check them against Anthropic's official exam guide.
