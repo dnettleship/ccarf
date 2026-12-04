@@ -17,10 +17,11 @@
 </div></header>
 <main class="wrap">
 <h1>Progress</h1>
-<p class="lead">Your scores are recorded automatically as you answer practice questions. Everything is stored in this browser only. Use <em>Export</em> to move it to another device.</p>
+<p class="lead">Your scores are recorded automatically as you answer practice questions. They're stored in this browser, and you can turn on <a href="#sync">sync</a> to keep them in a private GitHub Gist so they follow you to other devices.</p>
 <div class="facts"><div class="fact"><span>Target exam date</span><input type="date" id="exam-date" aria-label="Target exam date"><span id="countdown"></span></div></div>
 <h2>Accuracy by domain</h2><p class="small muted">Across every practice answer saved in this browser. Aim for 80% or more in each domain.</p><div class="dom-break" id="domain-bars"></div>
 <h2>Practice sets</h2><div id="set-table"></div>
+<h2>Practice attempts</h2><p class="small muted">Every completed run of a set, newest first. Starting a set again keeps these.</p><div id="attempt-history"></div>
 <h2>Mock exams</h2><div id="mock-history"></div>
 <h2>Weak spots &amp; notes</h2><p class="small muted">Saved automatically as you type.</p><textarea id="weak-notes" placeholder="e.g. Mixing up settings precedence; cache TTL options; when to use resources vs tools…"></textarea>
 <h2>Labs completed</h2>
@@ -32,6 +33,8 @@
 <li class="task"><label><input type="checkbox" data-task><span>Lab 5: Claude Code configuration</span></label></li>
 <li class="task"><label><input type="checkbox" data-task><span>Lab 6: prompt caching</span></label></li>
 </ul>
+<h2 id="sync">Sync across devices</h2>
+<div id="sync-box"></div>
 <h2>Backup</h2>
 <div class="btn-row"><button class="btn" id="export-progress">Export progress (JSON)</button><label class="btn">Import progress<input type="file" id="import-progress" accept="application/json" hidden></label><button class="btn" id="reset-progress">Reset all progress</button></div>
 

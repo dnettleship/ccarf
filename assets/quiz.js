@@ -152,7 +152,9 @@
           state.completedThisRound = true;
           state.last = st.correct;
           state.best = Math.max(state.best || 0, st.correct);
-          state.history.push({ at: Date.now(), score: st.correct, total: st.total });
+          var by = {};
+          qs.forEach(function (x) { var d = x.q.domain || data.domain; by[d] = by[d] || { c: 0, t: 0 }; by[d].t++; if (x.isCorrect()) by[d].c++; });
+          state.history.push({ at: Date.now(), score: st.correct, total: st.total, by: by });
           save();
         }
       }
@@ -321,6 +323,18 @@
     if (cur && cur.items) run(); else showIntro();
   }
 
+  function renderAttempts(el, attempts, D) {
+    if (!el) return;
+    if (!attempts.length) { el.innerHTML = '<p class="muted">No practice sets completed yet. Each time you finish a set, the run is added here.</p>'; return; }
+    attempts.sort(function (a, b) { return b.h.at - a.h.at; });
+    el.innerHTML = '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Set</th><th>Score</th>' + Object.keys(D).map(function (d) { return '<th>' + d.toUpperCase() + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      attempts.map(function (x) {
+        var h = x.h, p = pct(h.score, h.total);
+        return '<tr><td class="small">' + fmtDate(h.at) + '</td><td><a href="practice/' + x.set.href + '">' + esc(x.set.title) + '</a></td><td><span class="pill ' + (p >= 80 ? 'ok' : 'bad') + '">' + h.score + '/' + h.total + '</span> ' + p + '%</td>' +
+          Object.keys(D).map(function (d) { var b = (h.by || {})[d]; return '<td>' + (b ? b.c + '/' + b.t : '') + '</td>'; }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+
   function renderHistory(el) {
     if (!el) return;
     var hist = S.get('mock:history', []);
@@ -336,7 +350,7 @@
   /* ---------- progress page ---------- */
   function progress() {
     var idx = window.CCARF_SET_INDEX || [], D = domains();
-    var agg = {}; Object.keys(D).forEach(function (d) { agg[d] = { c: 0, a: 0 }; });
+    var agg = {}, attempts = []; Object.keys(D).forEach(function (d) { agg[d] = { c: 0, a: 0 }; });
     var rows = idx.map(function (s) {
       var st = S.get('set:' + s.id, null) || {};
       var ans = st.answers || {}, a = 0, c = 0;
@@ -346,6 +360,8 @@
         if (agg[d]) { agg[d].a++; if (ans[k].ok) agg[d].c++; }
       });
       var last = st.history && st.history.length ? st.history[st.history.length - 1] : null;
+      if (!a && last && last.by) Object.keys(last.by).forEach(function (d) { if (agg[d]) { agg[d].a += last.by[d].t; agg[d].c += last.by[d].c; } });
+      (st.history || []).forEach(function (h) { attempts.push({ set: s, h: h }); });
       return '<tr><td><a href="practice/' + s.href + '">' + esc(s.title) + '</a></td><td>' + a + '/' + s.count + '</td><td>' + (a ? pct(c, a) + '%' : '–') + '</td><td>' + (st.best != null ? '<span class="pill ' + (st.best / s.count >= 0.8 ? 'ok' : 'bad') + '">' + st.best + '/' + s.count + '</span>' : '–') + '</td><td class="small muted">' + (last ? fmtDate(last.at) : '') + '</td></tr>';
     }).join('');
     document.getElementById('set-table').innerHTML = '<div class="table-wrap"><table><thead><tr><th>Set</th><th>Answered</th><th>Accuracy</th><th>Best full run</th><th>Last completed</th></tr></thead><tbody>' + rows + '</tbody></table></div>';
@@ -354,6 +370,8 @@
       return '<div class="row"><span>' + esc(D[d].short) + ' <span class="muted small">(' + D[d].w + '%)</span></span><div class="bar-meter"><i style="width:' + (g.a ? p : 0) + '%;background:' + (p >= 80 ? 'var(--ok)' : p >= 65 ? 'var(--warn)' : 'var(--bad)') + '"></i></div><b>' + (g.a ? p + '%' : '–') + '</b></div>';
     }).join('');
     renderHistory(document.getElementById('mock-history'));
+    renderAttempts(document.getElementById('attempt-history'), attempts, D);
+    if (window.CCARF_SYNC) CCARF_SYNC.mount(document.getElementById('sync-box'));
 
     var notes = document.getElementById('weak-notes');
     notes.value = S.get('notes', '');

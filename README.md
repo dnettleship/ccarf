@@ -14,10 +14,10 @@ A static HTML study site for Anthropic's **Claude Certified Architect – Founda
 | `practice/` | 246 questions (a diagnostic plus 3 sets per domain) with **instant feedback**: why each option is right or wrong, an explanation, and links to the official docs, Anthropic engineering articles, cookbook examples and the matching notes section |
 | `practice/mock.html` | Timed 60-question mock exam, weighted like the real one and grouped by domain (all D1, then D2, and so on), with feedback after you submit |
 | `flashcards.html` | Flip cards (also in `flashcards/cards.csv` for Anki) |
-| `progress.html` | Scores per set and domain, mock history, notes, export and import |
+| `progress.html` | Scores per set and domain, every completed practice attempt, mock history, notes, optional sync, export and import |
 | `cheat-sheet.html`, `labs.html`, `resources.html` | Last-minute review, hands-on labs and reading list |
 
-Progress is saved in your browser's localStorage, so nothing is sent anywhere.
+Progress is saved in your browser's localStorage. If you turn on **sync** on the Progress page, it is also kept in a secret GitHub Gist in your account (using a token with only the `gist` scope that you paste in), so it follows you between devices. Without sync, nothing is sent anywhere.
 
 ## Editing
 
