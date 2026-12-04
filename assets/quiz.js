@@ -114,7 +114,9 @@
     var total = qs.length;
     var h = '<div class="quiz-stats"><span>Answered <b>' + answered.length + '/' + total + '</b></span>' +
       '<span>Correct <b>' + correct + '</b></span><span>Accuracy <b>' + (answered.length ? pct(correct, answered.length) + '%' : '–') + '</b></span>' +
-      (opts && opts.timer ? '<span class="timer">' + opts.timer + '</span>' : '') + '</div><div class="progress" aria-hidden="true">';
+      (opts && opts.timer ? '<span class="timer">' + opts.timer + '</span>' : '') +
+      (opts && opts.restart && answered.length ? '<button class="btn small restart" type="button" data-restart>Start again</button>' : '') +
+      '</div><div class="progress" aria-hidden="true">';
     qs.forEach(function (x) {
       var c = x.revealed ? (x.isCorrect() ? 'ok' : 'bad') : (x.sel.length ? 'pending' : '');
       h += '<i class="' + c + '" style="width:' + (100 / total) + '%"></i>';
@@ -143,7 +145,7 @@
       S.set(key, state);
     }
     function update(changed) {
-      var st = statsBar(head, qs);
+      var st = statsBar(head, qs, { restart: true });
       if (changed && changed.revealed) {
         save();
         if (st.answered === st.total && !state.completedThisRound) {
@@ -185,10 +187,16 @@
         if (a) x.restore(a.sel, true);
         qs.push(x); mount.appendChild(x.el);
       });
-      var st = statsBar(head, qs);
+      var st = statsBar(head, qs, { restart: true });
       state.completedThisRound = st.answered === st.total;
       renderSummary(st);
     }
+    head.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-restart]')) return;
+      if (!confirm('Clear your answers to this set and start again? Your best score and attempt history are kept.')) return;
+      rebuild(function () { return false; });
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
     build();
   }
 

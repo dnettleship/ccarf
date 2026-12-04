@@ -124,6 +124,7 @@ li.task input:checked + span { color: var(--muted); text-decoration: line-throug
 .quiz-stats b { color: var(--text); font-variant-numeric: tabular-nums; }
 .quiz-stats .timer { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text); }
 .quiz-stats .timer.low { color: var(--bad); }
+.quiz-stats .restart { margin-left: auto; padding: 3px 10px; font-size: .82rem; }
 .mock-sections { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
 .mock-sections .pill { font-size: .8rem; }
 .mock-section { margin: 34px 0 14px; padding-top: 14px; border-top: 2px solid var(--accent); scroll-margin-top: 170px; }
