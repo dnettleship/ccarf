@@ -12,7 +12,7 @@ A static HTML study site for Anthropic's **Claude Certified Architect – Founda
 | `study-plan.html` | 4-week plan (2- and 8-week variants), with tick-boxes that remember your progress |
 | `domains/*.html` | Notes for each of the five domains, with diagrams |
 | `practice/` | 246 questions (a diagnostic plus 3 sets per domain) with **instant feedback**: why each option is right or wrong, an explanation, and links to the official docs, Anthropic engineering articles, cookbook examples and the matching notes section |
-| `practice/mock.html` | Timed 60-question mock exam, weighted like the real one, with feedback after you submit |
+| `practice/mock.html` | Timed 60-question mock exam, weighted like the real one and grouped by domain (all D1, then D2, and so on), with feedback after you submit |
 | `flashcards.html` | Flip cards (also in `flashcards/cards.csv` for Anki) |
 | `progress.html` | Scores per set and domain, mock history, notes, export and import |
 | `cheat-sheet.html`, `labs.html`, `resources.html` | Last-minute review, hands-on labs and reading list |

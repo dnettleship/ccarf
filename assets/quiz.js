@@ -219,7 +219,8 @@
       Object.keys(MOCK_PLAN).forEach(function (d) {
         shuffle(pool.filter(function (x) { return x.d === d; })).slice(0, MOCK_PLAN[d]).forEach(function (x) { items.push([x.sid, x.i]); });
       });
-      cur = { items: shuffle(items), answers: {}, started: Date.now(), submitted: false };
+      // Grouped by domain like the real exam (all D1, then D2, ...); shuffled within each domain.
+      cur = { items: items, answers: {}, started: Date.now(), submitted: false, grouped: true };
       S.set('mock:current', cur);
       run();
     }
@@ -230,13 +231,30 @@
       var answered = qs.filter(function (x) { return x.sel.length; }).length;
       var r = remaining();
       head.innerHTML = '<div class="quiz-stats"><span>Answered <b>' + answered + '/' + qs.length + '</b></span><span class="muted">Feedback appears when you submit</span>' +
-        '<span class="timer' + (r < 600000 ? ' low' : '') + '">⏱ ' + clock() + '</span></div><div class="progress" aria-hidden="true">' +
+        '<span class="timer' + (r < 600000 ? ' low' : '') + '">⏱ ' + clock() + '</span></div>' + sectionNav() + '<div class="progress" aria-hidden="true">' +
         qs.map(function (x) { return '<i class="' + (x.sel.length ? 'pending' : '') + '" style="width:' + (100 / qs.length) + '%"></i>'; }).join('') + '</div>';
+    }
+    function sectionNav() {
+      var D = domains(), order = [], seen = {};
+      qs.forEach(function (x) { var d = x.q.domain; if (!seen[d]) { seen[d] = { a: 0, t: 0 }; order.push(d); } seen[d].t++; if (x.sel.length) seen[d].a++; });
+      return '<nav class="mock-sections" aria-label="Exam sections">' + order.map(function (d) {
+        var c = seen[d], done = c.a === c.t;
+        return '<a href="#mock-' + d + '" class="pill' + (done ? ' accent' : '') + '">' + esc((D[d] || {}).short || d) + ' <b>' + c.a + '/' + c.t + '</b></a>';
+      }).join('') + '</nav>';
     }
     function run() {
       intro.style.display = 'none'; mount.innerHTML = ''; qs = [];
+      var D = domains(), counts = {}, order = [], lastD = null, sec = 0;
+      cur.items.forEach(function (ref) { var q = lookup(ref); if (!q) return; if (!(q.domain in counts)) { counts[q.domain] = 0; order.push(q.domain); } counts[q.domain]++; });
       cur.items.forEach(function (ref, n) {
         var q = lookup(ref); if (!q) return;
+        if (q.domain !== lastD) {
+          lastD = q.domain; sec++;
+          var h = document.createElement('div');
+          h.className = 'mock-section'; if (cur.grouped) h.id = 'mock-' + q.domain;
+          h.innerHTML = '<span class="muted small">Section ' + sec + ' of ' + order.length + '</span><h2>' + esc((D[q.domain] || {}).name || q.domain) + '</h2><span class="muted small">' + counts[q.domain] + ' questions</span>';
+          if (cur.grouped) mount.appendChild(h);
+        }
         var x = new Question(q, n + 1, {
           mode: 'exam', root: root, onChange: function () {
             cur.answers[n] = x.sel.slice(); S.set('mock:current', cur); paintHead();

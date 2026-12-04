@@ -124,6 +124,11 @@ li.task input:checked + span { color: var(--muted); text-decoration: line-throug
 .quiz-stats b { color: var(--text); font-variant-numeric: tabular-nums; }
 .quiz-stats .timer { margin-left: auto; font-variant-numeric: tabular-nums; font-weight: 700; color: var(--text); }
 .quiz-stats .timer.low { color: var(--bad); }
+.mock-sections { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.mock-sections .pill { font-size: .8rem; }
+.mock-section { margin: 34px 0 14px; padding-top: 14px; border-top: 2px solid var(--accent); scroll-margin-top: 170px; }
+.mock-section:first-child { margin-top: 0; }
+.mock-section h2 { margin: 2px 0; }
 .progress { height: 6px; background: var(--surface-2); border-radius: 99px; overflow: hidden; margin-top: 8px; display: flex; }
 .progress i { display: block; height: 100%; }
 .progress i.ok { background: var(--ok); } .progress i.bad { background: var(--bad); } .progress i.pending { background: var(--info); }
